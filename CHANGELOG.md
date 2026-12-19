@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- docs/RUN.md: a Troubleshooting section covering the `https://` the page needs, the self-signed certificate warning, and the 403 that a computer outside `PIN0_ALLOW` gets.
+
 ## v1.0.0
 First public release. Host v0.13.8, registry v11, floor 0.18, label-check server run with one slot (`-np 1 -b 512 -ub 512`).
 - Action gate runs first on every path; holds use one honest text ("Nothing has run, and nothing here can run it").
