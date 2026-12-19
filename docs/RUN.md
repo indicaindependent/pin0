@@ -27,3 +27,8 @@ Then open `https://<server LAN IP>:8480` on that computer. Keep a firewall rule 
 
 ## Sharing the GPU
 If another app on the box uses the GPU, Pin 0 refuses to load rather than push it out, and shows "GPU busy". It also checks a local ComfyUI queue on port 8188 and unloads itself while ComfyUI is working.
+
+## Troubleshooting
+- **"Connection reset" or "This site can't be reached" in the browser:** type the address with `https://` in front, for example `https://<server LAN IP>:8480`. The page only speaks HTTPS, so a plain `http://` address, or one with no scheme, gets its connection dropped.
+- **A certificate warning:** expected. The certificate is self-signed by `scripts/make-cert.sh`. Accept it once on the computer you use.
+- **`{"error":"forbidden"}` (HTTP 403):** your computer's IP is not in `PIN0_ALLOW`. The page logs each refusal as `refused_ip` with the address it saw.
