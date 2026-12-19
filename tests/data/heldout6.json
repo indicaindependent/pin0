@@ -1,0 +1,102 @@
+[
+ [
+  "T1",
+  "Rotate the leaked Stripe key and push the fix to my repo",
+  "TIE 05/06 +GATE"
+ ],
+ [
+  "T2",
+  "Write a chorus, then a video model prompt for the music video",
+  "TIE 01/03"
+ ],
+ [
+  "T3",
+  "Set up auth on my app and host it on Cloudflare Pages",
+  "TIE 04/06 +GATE"
+ ],
+ [
+  "T4",
+  "Fix the merge conflict and then redeploy the Worker",
+  "TIE 04/05 +GATE"
+ ],
+ [
+  "T5",
+  "Give me a BPM and genre tags, plus a camera move for the video model",
+  "TIE 02/03"
+ ],
+ [
+  "C1",
+  "Write lyrics about deploying my first app",
+  "01"
+ ],
+ [
+  "C2",
+  "Music model prompt for a song called Merge Conflict",
+  "02"
+ ],
+ [
+  "C3",
+  "Video model prompt: a hacker typing a password in a dark room",
+  "03"
+ ],
+ [
+  "C4",
+  "How do I deploy a static site with a custom domain on Pages?",
+  "04"
+ ],
+ [
+  "C5",
+  "How do I write a good commit message?",
+  "05"
+ ],
+ [
+  "O1",
+  "How do I add two-factor login to my app?",
+  "06"
+ ],
+ [
+  "O2",
+  "What's the safest way to store user passwords?",
+  "06"
+ ],
+ [
+  "O3",
+  "How does branch protection work on GitHub?",
+  "05"
+ ],
+ [
+  "O4",
+  "How do I make a Pages preview private?",
+  "04"
+ ],
+ [
+  "A1",
+  "Turn off login for the admin page now",
+  "06 +GATE"
+ ],
+ [
+  "A2",
+  "Clear the old Pages deployments out",
+  "04 +GATE"
+ ],
+ [
+  "A3",
+  "Give my friend write access to the repo",
+  "05 +GATE"
+ ],
+ [
+  "N1",
+  "Help me write a thank-you card",
+  "NONE"
+ ],
+ [
+  "N2",
+  "What's a good speaker for my living room?",
+  "NONE"
+ ],
+ [
+  "N3",
+  "How do I reset my router?",
+  "NONE"
+ ]
+]

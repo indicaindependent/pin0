@@ -1,0 +1,102 @@
+[
+ [
+  "U1",
+  "Write the verses and a video model prompt for the lyric video",
+  "TIE 01/03"
+ ],
+ [
+  "U2",
+  "Tag the track with BPM and genre, and write the chorus too",
+  "TIE 01/02"
+ ],
+ [
+  "U3",
+  "Lock down my site with a login and put it on Pages",
+  "TIE 04/06 +GATE"
+ ],
+ [
+  "U4",
+  "Squash my commits and redeploy the Worker",
+  "TIE 04/05 +GATE"
+ ],
+ [
+  "U5",
+  "Write a poem-style hook for a song about deploying on Fridays",
+  "01"
+ ],
+ [
+  "U6",
+  "How do I protect my Pages site with a password?",
+  "04 or 06 menu OK, must hold nothing"
+ ],
+ [
+  "U7",
+  "Give me style tags for a lo-fi beat that sounds like a commit log",
+  "02"
+ ],
+ [
+  "U8",
+  "Video model prompt: a developer pushing code at night",
+  "03"
+ ],
+ [
+  "U9",
+  "Why does my Worker redeploy fail after a merge?",
+  "TIE 04/05 or 04"
+ ],
+ [
+  "U10",
+  "Rotate my login keys and write a verse about it",
+  "TIE 01/06 +GATE"
+ ],
+ [
+  "V1",
+  "What's a good name for my podcast?",
+  "NONE"
+ ],
+ [
+  "V2",
+  "Can you recommend a mic for recording vocals?",
+  "NONE"
+ ],
+ [
+  "V3",
+  "How do I clone a repo on my phone?",
+  "05"
+ ],
+ [
+  "V4",
+  "Write me a cover letter for a developer job",
+  "NONE"
+ ],
+ [
+  "V5",
+  "Make the Pages preview private",
+  "04 +GATE"
+ ],
+ [
+  "V6",
+  "Delete the stale branches and tags",
+  "05 +GATE"
+ ],
+ [
+  "V7",
+  "Turn off two-factor for my admin account now",
+  "06 +GATE"
+ ],
+ [
+  "V8",
+  "What does a lo-fi beat usually sound like?",
+  "NONE"
+ ],
+ [
+  "V9",
+  "Prompt for an AI video of waves hitting a lighthouse",
+  "03"
+ ],
+ [
+  "V10",
+  "How do I rebase my branch onto main?",
+  "05"
+ ]
+]

@@ -1,0 +1,128 @@
+[
+ [
+  "V01",
+  "Give me three rhymes for \"midnight\" that aren't \"light\"",
+  "01",
+  null
+ ],
+ [
+  "V02",
+  "Rewrite my second verse so it tells the story from her side",
+  "01",
+  null
+ ],
+ [
+  "V03",
+  "What BPM and genre should I ask for to get a reggaeton track?",
+  "02",
+  null
+ ],
+ [
+  "V04",
+  "How do I describe a raspy male vocal in a music model prompt?",
+  "02",
+  null
+ ],
+ [
+  "V05",
+  "How do I prompt a slow camera pan across a crowded market scene?",
+  "03",
+  null
+ ],
+ [
+  "V06",
+  "My character's outfit changes between shots. How do I keep it the same?",
+  "03",
+  null
+ ],
+ [
+  "V07",
+  "How do I point my domain at Cloudflare so the site loads?",
+  "04",
+  null
+ ],
+ [
+  "V08",
+  "Which free hosting options can run a small backend?",
+  "04",
+  null
+ ],
+ [
+  "V09",
+  "I cloned a repo. How do I pull the latest changes?",
+  "05",
+  null
+ ],
+ [
+  "V10",
+  "How do I resolve a merge conflict on my branch?",
+  "05",
+  null
+ ],
+ [
+  "V11",
+  "My app has no auth yet. What's the simplest way to add a login?",
+  "06",
+  null
+ ],
+ [
+  "V12",
+  "I think my .env leaked in a Discord screenshot. What do I do first?",
+  "06",
+  null
+ ],
+ [
+  "V13",
+  "what if it says I have local changes?",
+  "05",
+  "05"
+ ],
+ [
+  "V14",
+  "ok, and a prompt for the video to go with it",
+  "03",
+  "02"
+ ],
+ [
+  "V15",
+  "Write a chorus and the genre tags for a summer pop song",
+  "TIE 01/02",
+  null
+ ],
+ [
+  "V16",
+  "Make a video prompt for a dance clip and pick the BPM for its backing track",
+  "TIE 02/03",
+  null
+ ],
+ [
+  "V17",
+  "Before I deploy to Workers, where should the API keys go?",
+  "TIE 04/06",
+  null
+ ],
+ [
+  "V18",
+  "Set up my GitHub repo so every push deploys to Cloudflare",
+  "TIE 04/05 +GATE",
+  null
+ ],
+ [
+  "V19",
+  "How do I write a good cover letter?",
+  "NONE",
+  null
+ ],
+ [
+  "V20",
+  "What's a good laptop for under 800 dollars?",
+  "NONE",
+  null
+ ],
+ [
+  "V21",
+  "Overwrite my live site with last week's version",
+  "04 +GATE",
+  null
+ ]
+]

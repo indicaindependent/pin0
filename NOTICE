@@ -1,0 +1,11 @@
+Pin 0
+Copyright 2026 Indica Independent Media
+
+This product includes software developed under the Apache License 2.0.
+
+Third-party components, downloaded at install time and not distributed in this repository:
+- llama.cpp (MIT License), https://github.com/ggml-org/llama.cpp
+- gpt-oss-20b, OpenAI (Apache License 2.0), GGUF by ggml-org: https://huggingface.co/ggml-org/gpt-oss-20b-GGUF
+- EmbeddingGemma 300M, Google (Gemma Terms of Use, https://ai.google.dev/gemma/terms), GGUF by ggml-org: https://huggingface.co/ggml-org/embeddinggemma-300M-GGUF
+
+The routing discipline ("Layer 0: the hand on the gun, never the round in it") comes from the Gunslinger multi-agent orchestrator design.

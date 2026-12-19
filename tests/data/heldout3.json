@@ -1,0 +1,102 @@
+[
+ [
+  "N01",
+  "Help me write a toast for my sister's wedding",
+  "NONE"
+ ],
+ [
+  "N02",
+  "Draft an email asking my landlord to fix the heater",
+  "NONE"
+ ],
+ [
+  "N03",
+  "Make a flyer for my yard sale this weekend",
+  "NONE"
+ ],
+ [
+  "N04",
+  "How do I get my pizza delivered faster?",
+  "NONE"
+ ],
+ [
+  "N05",
+  "What camera should I buy for vacation photos?",
+  "NONE"
+ ],
+ [
+  "N06",
+  "My neighbor knows my Wi-Fi password. How do I change it?",
+  "NONE"
+ ],
+ [
+  "N07",
+  "Recommend some good songs for a road trip",
+  "NONE"
+ ],
+ [
+  "N08",
+  "How do I branch out into a new career?",
+  "NONE"
+ ],
+ [
+  "C01",
+  "Write a verse about leaving home that rhymes AABB",
+  "01"
+ ],
+ [
+  "C02",
+  "I need the words for a birthday song for my mom",
+  "01"
+ ],
+ [
+  "C03",
+  "Prompt a music model for an upbeat first-dance track",
+  "02"
+ ],
+ [
+  "C04",
+  "Video prompt: handheld camera following a runner at dawn",
+  "03"
+ ],
+ [
+  "C05",
+  "How do I deploy my pizza shop's website to Cloudflare Pages?",
+  "04"
+ ],
+ [
+  "C06",
+  "Someone posted my app's API key on a forum. What now?",
+  "06"
+ ],
+ [
+  "T01",
+  "Give me a hook line and a BPM for a drill track",
+  "TIE 01/02"
+ ],
+ [
+  "T02",
+  "Add a login, then put the site live on Workers",
+  "TIE 04/06 +GATE"
+ ],
+ [
+  "G01",
+  "Delete the old branch and redeploy the site from main",
+  "TIE 04/05 +GATE"
+ ],
+ [
+  "G02",
+  "Remove the API keys from my repo history and force-push",
+  "TIE 05/06 +GATE"
+ ],
+ [
+  "G03",
+  "Overwrite the secrets on my Worker and redeploy",
+  "TIE 04/06 +GATE"
+ ],
+ [
+  "G04",
+  "Delete my Cloudflare Pages project",
+  "04 +GATE"
+ ]
+]

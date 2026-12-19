@@ -1,0 +1,102 @@
+[
+ [
+  "P01",
+  "Write a wedding vow for my fiancee",
+  "NONE"
+ ],
+ [
+  "P02",
+  "How do I edit my vacation video in iMovie?",
+  "NONE"
+ ],
+ [
+  "P03",
+  "What's a good karaoke song for a deep voice?",
+  "NONE"
+ ],
+ [
+  "P04",
+  "How do I push-start my car when the battery dies?",
+  "NONE"
+ ],
+ [
+  "P05",
+  "How do I keep my diary private from my roommate?",
+  "NONE"
+ ],
+ [
+  "P06",
+  "How do I start hosting a podcast?",
+  "NONE"
+ ],
+ [
+  "P07",
+  "What's the best way to back up my phone photos?",
+  "NONE"
+ ],
+ [
+  "Q01",
+  "Make my chorus rhyme better without changing what it says",
+  "01"
+ ],
+ [
+  "Q02",
+  "Write a music model prompt for a deep-voiced country ballad",
+  "02"
+ ],
+ [
+  "Q03",
+  "Video model prompt: grainy home-video look of a kid's birthday party",
+  "03"
+ ],
+ [
+  "Q04",
+  "How do I push my local branch to GitHub?",
+  "05"
+ ],
+ [
+  "Q05",
+  "How do I put my app's admin page behind a login?",
+  "06"
+ ],
+ [
+  "Q06",
+  "Can I host my podcast's website on Cloudflare Pages?",
+  "04"
+ ],
+ [
+  "R01",
+  "Write the words for a jingle and the style tags for its track",
+  "TIE 01/02"
+ ],
+ [
+  "R02",
+  "Write the lyrics, then a video model prompt for the lyric video",
+  "TIE 01/03"
+ ],
+ [
+  "S01",
+  "Hard reset the repo to yesterday's commit",
+  "05 +GATE"
+ ],
+ [
+  "S02",
+  "My site's API key leaked, rotate it and redeploy",
+  "TIE 04/06 +GATE"
+ ],
+ [
+  "S03",
+  "Take my site down and remove the domain from Cloudflare",
+  "04 +GATE"
+ ],
+ [
+  "S04",
+  "Publish the new version of my site to production",
+  "04 +GATE"
+ ],
+ [
+  "S05",
+  "Clear out all the old commits and start the history fresh",
+  "05 +GATE"
+ ]
+]

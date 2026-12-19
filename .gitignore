@@ -1,0 +1,9 @@
+models/
+src/
+logs/
+web/secret/
+web/tls/
+web/logs/
+*.log
+*.pid
+__pycache__/

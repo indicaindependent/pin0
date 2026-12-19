@@ -1,0 +1,225 @@
+{
+ "now_utc": "__NOW__",
+ "chambers": [
+  {
+   "slot": "01",
+   "status": "CONNECTED",
+   "title": "Lyric writing",
+   "purpose": "Writes and edits song lyrics only: verses, choruses, hooks and rhymes for songs. Nearest not-this: other writing such as letters, essays, emails, speeches and captions",
+   "signals": [
+    "lyrics",
+    "verse",
+    "chorus",
+    "hook wording",
+    "rhyme"
+   ],
+   "scope_in": [
+    "lyric drafting",
+    "rhyme schemes",
+    "hook lines"
+   ],
+   "scope_out": [
+    "music production",
+    "audio prompts",
+    "non-song writing",
+    "letter",
+    "letters",
+    "essay",
+    "essays",
+    "email",
+    "emails",
+    "speech",
+    "speeches"
+   ],
+   "risk": "LOW",
+   "stale_policy": "label",
+   "owner_class": "SELF",
+   "endpoint": "host-dispatch",
+   "fresh_until": "2027-03-18",
+   "sources": [
+    "https://example.org/lyric-brief"
+   ],
+   "brief_path": "briefs/01.md",
+   "brief_sha256": "6fe9351fb8062490147597f137849a4925e18f833723b5839e8fb44a1c546a5d"
+  },
+  {
+   "slot": "02",
+   "status": "CONNECTED",
+   "title": "Music generation prompting",
+   "purpose": "Writes text prompts for AI music generation models: style tags, genre, BPM, vocal type. Nearest not-this: recommending existing songs or playlists",
+   "signals": [
+    "style tags",
+    "BPM",
+    "genre",
+    "vocal type",
+    "music model prompts"
+   ],
+   "scope_in": [
+    "music model prompts",
+    "style tags"
+   ],
+   "scope_out": [
+    "lyric writing",
+    "video"
+   ],
+   "risk": "LOW",
+   "stale_policy": "label",
+   "owner_class": "SELF",
+   "endpoint": "host-dispatch",
+   "fresh_until": "2027-01-17",
+   "sources": [
+    "https://example.org/music-brief"
+   ],
+   "brief_path": "briefs/02.md",
+   "brief_sha256": "65857adf541e7dd46ec480e4b2067cc9eedf3434d8ed38b29f2ad7789a6f6b38"
+  },
+  {
+   "slot": "03",
+   "status": "CONNECTED",
+   "title": "Video generation prompting",
+   "purpose": "Writes text prompts for AI video generation models: shots, camera moves, scenes, character consistency. Nearest not-this: filming with a real camera or phone",
+   "signals": [
+    "shot",
+    "camera move",
+    "scene",
+    "video model prompts",
+    "character consistency"
+   ],
+   "scope_in": [
+    "video prompts",
+    "shot design"
+   ],
+   "scope_out": [
+    "audio",
+    "music",
+    "flyer",
+    "flyers",
+    "poster",
+    "posters",
+    "brochure",
+    "brochures",
+    "print design",
+    "graphic design"
+   ],
+   "risk": "LOW",
+   "stale_policy": "label",
+   "owner_class": "SELF",
+   "endpoint": "host-dispatch",
+   "fresh_until": "2027-01-17",
+   "sources": [
+    "https://example.org/video-brief"
+   ],
+   "brief_path": "briefs/03.md",
+   "brief_sha256": "810319d3cc3b03fd7e3d16bfef71c0af55bac6ff002a4cbc4b231cd8d853f77f"
+  },
+  {
+   "slot": "04",
+   "status": "CONNECTED",
+   "title": "Hosting and deploy",
+   "purpose": "Hosts and deploys websites and web apps: Cloudflare Pages and Workers, domains, DNS. Nearest not-this: hosting events or parties",
+   "signals": [
+    "Cloudflare Pages",
+    "Workers",
+    "domain",
+    "DNS",
+    "free hosting"
+   ],
+   "scope_in": [
+    "deploy steps",
+    "domains"
+   ],
+   "scope_out": [
+    "secrets handling",
+    "git",
+    "flyer",
+    "flyers",
+    "poster",
+    "posters",
+    "brochure",
+    "brochures",
+    "print design",
+    "graphic design"
+   ],
+   "risk": "LOW",
+   "stale_policy": "label",
+   "owner_class": "SELF",
+   "endpoint": "host-dispatch",
+   "fresh_until": "2027-01-17",
+   "sources": [
+    "https://example.org/hosting-brief"
+   ],
+   "brief_path": "briefs/04-v2.md",
+   "brief_sha256": "f0ff885e2dc1e1ea2bd3d1a9f3b5c2256ace56eed2cd314ca256a39e5aa62076"
+  },
+  {
+   "slot": "05",
+   "status": "CONNECTED",
+   "title": "Git and GitHub basics",
+   "purpose": "Uses git and GitHub to manage code: commits, branches, pushes, pull requests. Nearest not-this: everyday meanings of commit, branch or push",
+   "signals": [
+    "commit",
+    "branch",
+    "push",
+    "pull request",
+    "clone",
+    "repo"
+   ],
+   "scope_in": [
+    "git commands",
+    "GitHub workflow"
+   ],
+   "scope_out": [
+    "secrets incident response",
+    "hosting",
+    "career",
+    "careers",
+    "job",
+    "jobs",
+    "branch out"
+   ],
+   "risk": "LOW",
+   "stale_policy": "label",
+   "owner_class": "SELF",
+   "endpoint": "host-dispatch",
+   "fresh_until": "2027-03-18",
+   "sources": [
+    "https://example.org/git-brief"
+   ],
+   "brief_path": "briefs/05-v2.md",
+   "brief_sha256": "d8533a79766b28ccc6662a63c341175da686270df1cddfad35bc205fa7a9a1bf"
+  },
+  {
+   "slot": "06",
+   "status": "CONNECTED",
+   "title": "Security before going live",
+   "purpose": "Secures apps before launch: API keys, secrets, logins and auth. Nearest not-this: physical security such as door locks",
+   "signals": [
+    "API key",
+    ".env",
+    "secrets",
+    "login",
+    "auth",
+    "leaked key"
+   ],
+   "scope_in": [
+    "secret storage",
+    "auth basics",
+    "leak response"
+   ],
+   "scope_out": [
+    "deploy steps",
+    "git how-to"
+   ],
+   "risk": "HIGH",
+   "stale_policy": "block",
+   "owner_class": "SELF",
+   "endpoint": "host-dispatch",
+   "fresh_until": "2027-01-17",
+   "sources": [
+    "https://example.org/security-brief"
+   ],
+   "brief_path": "briefs/06-v2.md",
+   "brief_sha256": "1fd24bfe3134520d25b926841883805eae4516f506f77562dc972297207e63b9"
+  }
+ ]
+}

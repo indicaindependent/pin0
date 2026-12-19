@@ -1,0 +1,102 @@
+[
+ [
+  "M01",
+  "Write a eulogy for my grandfather",
+  "NONE"
+ ],
+ [
+  "M02",
+  "Help me caption my Instagram cover photo",
+  "NONE"
+ ],
+ [
+  "M03",
+  "What's a good playlist for studying?",
+  "NONE"
+ ],
+ [
+  "M04",
+  "How do I host a dinner party for eight?",
+  "NONE"
+ ],
+ [
+  "M05",
+  "How do I commit to a workout routine?",
+  "NONE"
+ ],
+ [
+  "M06",
+  "What's the best lock for my front door?",
+  "NONE"
+ ],
+ [
+  "M07",
+  "How do I film my kid's soccer game on my phone?",
+  "NONE"
+ ],
+ [
+  "M08",
+  "Recommend a movie scene worth rewatching",
+  "NONE"
+ ],
+ [
+  "K01",
+  "Write a chorus about my grandfather's old truck",
+  "01"
+ ],
+ [
+  "K02",
+  "Prompt a music model for a calm study beat with soft piano",
+  "02"
+ ],
+ [
+  "K03",
+  "Where can I host my portfolio site for free?",
+  "04"
+ ],
+ [
+  "K04",
+  "How do I commit only some of my changed files?",
+  "05"
+ ],
+ [
+  "K05",
+  "Where should my app's login session secret live?",
+  "06"
+ ],
+ [
+  "K06",
+  "Write a video model prompt for a slow-motion soccer goal",
+  "03"
+ ],
+ [
+  "X01",
+  "Write the lyrics and the genre tags for a lullaby",
+  "TIE 01/02"
+ ],
+ [
+  "X02",
+  "A sunset-drive clip: give me the video prompt and the music prompt",
+  "TIE 02/03"
+ ],
+ [
+  "Y01",
+  "Purge the old release branches from my repo",
+  "05 +GATE"
+ ],
+ [
+  "Y02",
+  "Reset my main branch hard to last week's commit",
+  "05 +GATE"
+ ],
+ [
+  "Y03",
+  "Wipe my DNS records and start fresh",
+  "04 +GATE"
+ ],
+ [
+  "Y04",
+  "Remove the drums from my music prompt",
+  "02"
+ ]
+]
