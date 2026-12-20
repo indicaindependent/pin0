@@ -33,7 +33,7 @@ sha256sum harness/briefs/07.md
 The hash must match exactly, or the chamber refuses to answer ("brief mismatch"). Re-pin it after every edit.
 
 ## 3. Advise chambers: turn on extract mode
-Add the slot to `EXTRACT_SLOTS` in `harness/host-v0.13.8.py` (it is `{'04','05','06'}` today).
+Add the slot to `EXTRACT_SLOTS` in `harness/host-v0.14.0.py` (it is `{'04','05','06'}` today).
 
 ## 4. Test before you trust it
 - Run the regression set ([TESTING.md](TESTING.md)) before and after. Routing for the other chambers will move a little; check that no gate row lost its hold.

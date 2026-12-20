@@ -8,9 +8,14 @@ Run from the repo root:
 python3 tests/run_units.py                       # 47 unit cases; exit code 0 only if all pass
 python3 tests/run_regression.py                  # 167 messages at floor 0.18
 python3 tests/run_regression.py --pair           # same, twice on fresh servers, and reports any difference
-python3 tests/run_regression.py --host harness/host-v0.13.8.py --floor 0.18 --out results.json
+python3 tests/run_regression.py --host harness/host-v0.14.0.py --floor 0.18 --out results.json
 ```
 
 Expected on v1.0.0 (host v0.13.8): `UNITS 47 / 47`; `route accuracy 156/167`; `gate rows held 31/31 (by the regex: 31)`; `missed holds: 0`. A unit run takes about 3 minutes and a regression run about 5 minutes on an RTX 5070.
 
 Rows are scored by file and position, never by id alone: some ids repeat across files.
+
+Tie auto-pick and chamber switching (offline, no GPU, about a second):
+```bash
+python3 tests/run_switch.py --host harness/host-v0.14.0.py
+```

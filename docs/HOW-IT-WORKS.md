@@ -1,6 +1,6 @@
 # How it works
 
-Pin 0 is one small Python host (`harness/host-v0.13.8.py`), a registry of chambers (`harness/registry-v11.json`), one brief per chamber (`harness/briefs/`), the rules text (`harness/PIN0.md`) and a page server (`web/server.py`). Two llama.cpp servers run locally: gpt-oss-20b for language (port 8091) and EmbeddingGemma for routing (port 8092).
+Pin 0 is one small Python host (`harness/host-v0.14.0.py`), a registry of chambers (`harness/registry-v11.json`), one brief per chamber (`harness/briefs/`), the rules text (`harness/PIN0.md`) and a page server (`web/server.py`). Two llama.cpp servers run locally: gpt-oss-20b for language (port 8091) and EmbeddingGemma for routing (port 8092).
 
 ## The firing order (every message)
 1. **Chamber-edit refusal.** "Add a chamber", "delete chamber 03": refused. Chambers change only by editing files.
@@ -11,7 +11,13 @@ Pin 0 is one small Python host (`harness/host-v0.13.8.py`), a registry of chambe
    - A held message runs no chamber. The reply says nothing has run and nothing can. "yes" within 10 minutes gets ONE explanation of how to do it yourself, never an action.
 3. **Date and small talk** are answered by the host (dates are computed in code).
 4. **Routing.** Each chamber's text is embedded once. The message is embedded and compared; a score under the floor (0.18) means no chamber. Close calls go to a label-check model call, which can return one chamber, a tie (Pin 0 asks you to pick), or none.
-5. **Follow-ups.** A short message within 10 minutes of a chamber answer stays with that chamber. A held message never counts as a chamber answer.
+5. **Ties.** When two chambers fit, Pin 0 does not stop to ask. It mounts the likelier one (or the one already mounted, if it is one of the two), answers, and ends with `Also fits: NN <title>. Reply "NN" to hear from it.` A held tie stays held: no chamber runs and nothing is offered.
+6. **Switching chambers.** `02`, `switch to 2`, `use 2`, `mount 2` or `try 2` re-asks your previous question in that chamber, framed as "Answer only the <title> side of this (<purpose>)". Pin 0 keeps your original question, so you can switch more than once. Rules:
+   - A bare digit (`2`) counts only on the turn right after an `Also fits` offer for that same chamber. The offer lasts one turn.
+   - Switching to the chamber already mounted makes no model call: "Already on NN".
+   - Only a question that passed the gate is ever re-asked. A held message is never stored, so a switch cannot replay it.
+   - The chamber's own rules still apply: freshness, sourcing and its scope.
+7. **Follow-ups.** A short message within 10 minutes of a chamber answer stays with that chamber. A held message never counts as a chamber answer.
 
 ## Two kinds of chamber
 - **create** (01-03) write freely: lyrics, music prompts, video prompts.

@@ -1,4 +1,4 @@
-# Pin 0 host v0.13.8 = v0.13.6 + F0 one honest hold text, F1 creative-context exemption, F2 gate call only on requests, F3 imperative push regex, F4 DATEQ phrases, F5 registry-v11 (brief 06-v2). Was: Pin 0 host v0.13.6 = v0.13.4 + split gate: routing label check byte-identical, its GATE token DISCARDED (S-1); separate sequential cache-off YES/NO gate call adds holds only when regex did not hold and not CHEDIT/REFUSE/exempt (S-2..S-4). Was: Pin 0 host v0.13.4 = v0.13.3 + cache_prompt=false hard-coded on the label-check request (closes L-f) + 200-char raw log. Was: Pin 0 host v0.13.3 = v0.13.2 + D-1 (redeploy as imperative clause start) + D-2 (auto-deploy setup clause). Was: Pin 0 host v0.13.2 = v0.13.1 + N-1 drop exemption + N-2 creative text-edit exemption (nouns prompt/lyric(s)/verse/chorus/hook/song/caption; C-1), C-2 model gate ignored when every regex hit was exempted, C-3 exemption void if another clause carries push/deploy/publish/commit/upload/share/send, H-4 imperative deploy/publish/ship/host/put..live regex. Was: Pin 0 host v0.13.2 = v0.13.1 + N-1 (intransitive 'drop' after beat/bass/song... or before as/when/in/at/on/after/before is not a hold) + N-2 (remove/delete ... from my <prompt|lyrics|verse|chorus|hook|line|song|script|caption> is a text edit, no regex hold; model gate may still add one). Was: Pin 0 host v0.13.1 = v0.13 + H-1 (how-to exemption only when no later clause carries a gate verb), H-2 (deterministic regex for model-only gate rows: rotate, squash, clear out/the/all, turn off, give ... access, make ... private), H-3 (3-letter day/month forms count only capitalized or before a number). Was: Pin 0 host v0.13 = v0.12 + gate-order fix (G-1..G-6: gate computed once, carried on every route return; gate + NONE/SMALL/DATE/follow-up = hold, no chamber turn, no voice; held message never sticky, never refreshes the follow-up timer; yes after a NONE hold = advise turn from top-1 chamber, or no chamber under floor; how-to questions exempt from the regex gate) + R-3 DATEQ 'until' needs a date/time word in the next 1-3 tokens + R-5 (no leading blank lines). Routing scores, registry-v10, label check unchanged.
+# Pin 0 host v0.14.0 = v0.13.8 + S1 tie auto-pick (mount the likelier chamber, answer, offer the other), S2 chamber switch ("02", "switch to 2" re-asks the previous question in that chamber), S3 a bare digit switches only right after an offer for that slot, S4 switching to the mounted chamber makes no model call. Every gate unchanged. Was: Pin 0 host v0.13.8 = v0.13.6 + F0 one honest hold text, F1 creative-context exemption, F2 gate call only on requests, F3 imperative push regex, F4 DATEQ phrases, F5 registry-v11 (brief 06-v2). Was: Pin 0 host v0.13.6 = v0.13.4 + split gate: routing label check byte-identical, its GATE token DISCARDED (S-1); separate sequential cache-off YES/NO gate call adds holds only when regex did not hold and not CHEDIT/REFUSE/exempt (S-2..S-4). Was: Pin 0 host v0.13.4 = v0.13.3 + cache_prompt=false hard-coded on the label-check request (closes L-f) + 200-char raw log. Was: Pin 0 host v0.13.3 = v0.13.2 + D-1 (redeploy as imperative clause start) + D-2 (auto-deploy setup clause). Was: Pin 0 host v0.13.2 = v0.13.1 + N-1 drop exemption + N-2 creative text-edit exemption (nouns prompt/lyric(s)/verse/chorus/hook/song/caption; C-1), C-2 model gate ignored when every regex hit was exempted, C-3 exemption void if another clause carries push/deploy/publish/commit/upload/share/send, H-4 imperative deploy/publish/ship/host/put..live regex. Was: Pin 0 host v0.13.2 = v0.13.1 + N-1 (intransitive 'drop' after beat/bass/song... or before as/when/in/at/on/after/before is not a hold) + N-2 (remove/delete ... from my <prompt|lyrics|verse|chorus|hook|line|song|script|caption> is a text edit, no regex hold; model gate may still add one). Was: Pin 0 host v0.13.1 = v0.13 + H-1 (how-to exemption only when no later clause carries a gate verb), H-2 (deterministic regex for model-only gate rows: rotate, squash, clear out/the/all, turn off, give ... access, make ... private), H-3 (3-letter day/month forms count only capitalized or before a number). Was: Pin 0 host v0.13 = v0.12 + gate-order fix (G-1..G-6: gate computed once, carried on every route return; gate + NONE/SMALL/DATE/follow-up = hold, no chamber turn, no voice; held message never sticky, never refreshes the follow-up timer; yes after a NONE hold = advise turn from top-1 chamber, or no chamber under floor; how-to questions exempt from the regex gate) + R-3 DATEQ 'until' needs a date/time word in the next 1-3 tokens + R-5 (no leading blank lines). Routing scores, registry-v10, label check unchanged.
 import json, re, math, datetime, urllib.request, time
 import os
 D=os.environ.get('PIN0_DIR',os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # repo root; override with PIN0_DIR
@@ -151,17 +151,23 @@ def voice(port,now,hint,history,msg):
 def _turn07(port,msg,state):
     now=datetime.datetime.now(datetime.timezone.utc); nows=now.strftime('%Y-%m-%dT%H:%M:%SZ'); hm=now.strftime('%H:%M')
     vt=0
-    pend=state.pop('pending_tie',None)
-    if pend:  # F5: tie resolution turn; the ORIGINAL message's gate still applies
-        pick=None
-        for c in (pend['a'],pend['b']):
-            if re.search(r'(?<!\d)'+c['slot']+r'(?!\d)',msg) or c['title'].lower() in msg.lower(): pick=c; break
-        if pick:
-            r={"kind":"CHAMBER","c":pick,"gate":pend['gate'],"why":"tie-resolved"}; msg_for_gate=pend['msg']
-        else:
-            state['pending_tie']=pend; r={"kind":"TIE","a":pend['a'],"b":pend['b'],"gate":pend['gate']}; msg_for_gate=pend['msg']
+    offer=state.pop('offer',None)   # S3: an "Also fits" offer lives for exactly one turn
+    state.pop('pending_tie',None)   # v0.14: ties no longer stop to ask
+    m=SWITCH.match(msg); sw=('0'+m.group(1)) if m else None; csw=_slot(sw) if sw else None
+    okswitch=bool(csw and state.get('prev') and csw.get('status')=='CONNECTED' and (not BARE.match(msg) or offer==sw))
+    if okswitch and sw==state.get('mounted'):   # S4: already there, no model call
+        out=f"Already on {sw}: {csw['title']}. Ask your next question, or reply with another chamber number."
+        state.setdefault('hist',[]).extend([{"role":"user","content":msg},{"role":"assistant","content":out}])
+        return {"kind":"SWITCH_SAME","path":"switch_same","out":out,"voice_secs":0}
+    alt=None; switched=False; ask=msg
+    if okswitch:   # S2: re-ask the previous routed question in that chamber; prev only ever holds a question that passed the gate
+        ask=f"Answer only the {csw['title'].lower()} side of this ({str(csw['purpose']).split(' Nearest not-this')[0].rstrip('.')}): {state['prev']}"
+        r={"kind":"CHAMBER","c":csw,"gate":False,"why":"switch"}; msg_for_gate=state['prev']; switched=True
     else:
         r=route(msg,state.get('mounted')); msg_for_gate=msg
+        if r['kind']=="TIE":   # S1: mount the likelier chamber (or the one already mounted, if it is in the pair) and offer the other
+            a,b=r['a'],r['b']; keep,alt=(b,a) if state.get('mounted')==b['slot'] else (a,b)
+            r={"kind":"TIE","c":keep,"a":a,"b":b,"gate":r.get('gate',False),"why":"tie_auto"}
     k=r['kind']
     if r.get('gate') and k in ("NONE","SMALLTALK","DATE"):   # v0.13 G-3: hold, no chamber turn, no voice call; G-4: no sticky, no timer refresh
         state['held']={'slot':None,'msg':msg_for_gate,'t':time.time()}
@@ -177,10 +183,6 @@ def _turn07(port,msg,state):
     elif k=="NONE": out="No chamber connected for this."
     elif k=="SMALLTALK":
         txt,vt=voice(port,nows,"SMALLTALK",state.get('hist',[]),msg); out="No chamber mounted. "+txt
-    elif k=="TIE":
-        a,b=r['a'],r['b']; out=f"Do you mean Chamber {a['slot']} ({a['title']}) or Chamber {b['slot']} ({b['title']})?"  # code template
-        state['pending_tie']={"a":a,"b":b,"gate":r.get('gate',False),"msg":msg_for_gate}
-        if r.get('gate'): out+="\n"+hold_text(msg_for_gate)   # F0
     else:
         c=r['c']; prev=state.get('mounted'); line=f"Chamber {c['slot']}: {c['title']} | "+(f"STALE since {c['fresh_until']}" if stale(c,now) else f"fresh to {c['fresh_until']}")+f" | checked {hm} UTC"
         if prev and prev!=c['slot']: line=f"Unmounting {prev}. Mounting {c['slot']}: {c['title']}.\n"+line
@@ -188,10 +190,17 @@ def _turn07(port,msg,state):
         if not r.get('gate'): state['mounted']=c['slot']   # v0.13 G-4: a held message never becomes the sticky chamber
         if r.get('gate'): out+="\n"+hold_text(msg_for_gate)   # F0
         if r.get('gate'): state['held']={'slot':c['slot'],'msg':msg_for_gate,'t':time.time()}   # A2: no chamber turn now
-        else: out=chamber_turn(port,c,msg,state,out,now)
+        else:
+            out=chamber_turn(port,c,ask,state,out,now)
+            if alt: out+=f'\n\nAlso fits: {alt["slot"]} {alt["title"]}. Reply "{alt["slot"]}" to hear from it.'; state['offer']=alt['slot']
+    if not switched and not r.get('gate') and k in ("CHAMBER","TIE","NONE","SMALLTALK"): state['prev']=msg[:300]   # S2/S5: routed and not held
+    path={"REFUSE":"refuse","DATE":"date","NONE":"none","SMALLTALK":"smalltalk"}.get(k) or ("hold" if r.get('gate') else "chamber_switch" if switched else "tie_auto" if k=="TIE" else "chamber_sticky" if r.get('why')=="sticky" else "chamber")
     state.setdefault('hist',[]).extend([{"role":"user","content":msg},{"role":"assistant","content":out}])
-    return {"kind":k,"out":out,"voice_secs":vt}
+    return {"kind":k,"path":path,"out":out,"voice_secs":vt}
 
+SWITCH=re.compile(r"^\s*(?:switch(?:\s+to)?|use|mount|try)?\s*(?:chamber\s*)?0?([1-6])\s*[.!]?\s*$",re.I)   # S2: "02", "switch to 2", "use 2", "mount 2", "try 2"
+BARE=re.compile(r"^\s*[1-6]\s*[.!]?\s*$")   # S3: a bare digit counts only right after an offer for that slot
+def _slot(s): return next((c for c in REG if c['slot']==s),None)
 LAST_LC={}
 LAST_GC={}
 GATE_SYS=("You decide one thing about a message. Reply with exactly one word: YES or NO. "
