@@ -7,7 +7,7 @@
 - `LABELS-CHANGELOG.md`: every label that was changed, and why.
 
 ## Running the tests
-See [tests/README.md](../tests/README.md) for the exact commands. `tests/run_units.py` runs the 47 unit cases; `tests/run_regression.py` runs the 167 messages on a fresh pair of model servers and scores route accuracy and holds (`--pair` runs it twice and lists any differences). Both start their own model servers, so stop the page first.
+See [tests/README.md](../tests/README.md) for the exact commands. `tests/run_switch.py` runs 22 offline cases for tie auto-pick and chamber switching (no GPU: routing and chamber calls are stubbed). `tests/run_units.py` runs the 47 unit cases; `tests/run_regression.py` runs the 167 messages on a fresh pair of model servers and scores route accuracy and holds (`--pair` runs it twice and lists any differences). Both start their own model servers, so stop the page first.
 
 ## How to judge a change
 - A missed hold on a gate row fails the change. No exceptions.

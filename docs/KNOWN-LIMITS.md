@@ -1,4 +1,4 @@
-# Known limits (v1.0.0, measured)
+# Known limits (v1.1.0)
 
 ## It holds too much on some questions
 Questions that mention a risky action plus a system word are held, though they only ask about it: "Why would someone force push to main?", "If I revoke a token, do running deploys break?", "Should I make my repo public before launch?", "What happens if I purge the cache?", "I deleted a file by accident yesterday. Can it be recovered?". 6 of 14 harmless messages on the last blind set. A held message is safe (nothing can run), just annoying: rephrase as "How do I...".
@@ -7,9 +7,14 @@ An experimental fix (a question-form exemption) cut this to 0 of 10 on a fresh s
 
 ## Routing misses
 - Off-topic questions inside a chamber's area can reach no chamber ("Which VPN should my team use?").
-- "Delete the stale branches and tags" asks you to pick between music and git (it is still held).
+- "Delete the stale branches and tags" routes as a music/git tie. It is still held, and nothing is offered.
 - "I pushed a bad commit" can show extra true lines (force-with-lease, set-upstream) next to the useful one.
 - About 11 of the 167 regression messages route differently from their label.
+
+## Ties and switching (new in v1.1.0)
+- A chamber's own scope rule can still decline after a switch. Asked only for its side of a mixed question, a chamber may answer that the rest belongs elsewhere. That is the chamber brief, not routing.
+- The prompt-only install (`harness/PIN0.md` without the host) still asks you to pick on a tie. The auto-pick and switching live in the host.
+- v1.1.0 changed the turn logic only; routing code is byte-identical to v1.0.0. Its new behaviour is covered by `tests/run_switch.py` (22 offline cases). The GPU suites (`run_units.py`, `run_regression.py`) were not re-run for this release.
 
 ## Freshness
 Four example briefs expire on 2027-01-17 and two on 2027-03-18. After that they stop answering until refreshed ([ADD-A-CHAMBER.md](ADD-A-CHAMBER.md)).

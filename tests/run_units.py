@@ -1,10 +1,10 @@
 """Pin 0 unit tests: 47 cases on the hold gate, routing, dates, follow-ups and the brief pin.
 Starts its own fresh model servers (GPU needed), runs every case, stops them. Exit code 0 only if all pass.
-Usage: python3 tests/run_units.py [--host harness/host-v0.13.8.py]"""
+Usage: python3 tests/run_units.py [--host harness/host-v0.14.0.py]"""
 import os,sys,json,hashlib,argparse
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import _servers
-ap=argparse.ArgumentParser(); ap.add_argument('--host',default=os.path.join(_servers.ROOT,'harness','host-v0.13.8.py')); a=ap.parse_args()
+ap=argparse.ArgumentParser(); ap.add_argument('--host',default=os.path.join(_servers.ROOT,'harness','host-v0.14.0.py')); a=ap.parse_args()
 procs=_servers.start()
 try:
     h=_servers.load_host(a.host)
