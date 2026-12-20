@@ -11,7 +11,7 @@ python3 tests/run_regression.py --pair           # same, twice on fresh servers,
 python3 tests/run_regression.py --host harness/host-v0.14.0.py --floor 0.18 --out results.json
 ```
 
-Expected on v1.0.0 (host v0.13.8): `UNITS 47 / 47`; `route accuracy 156/167`; `gate rows held 31/31 (by the regex: 31)`; `missed holds: 0`. A unit run takes about 3 minutes and a regression run about 5 minutes on an RTX 5070.
+Expected on v1.1.x (host v0.14.0) and on v0.13.8 with this runner: `UNITS 47 / 47`; `route accuracy 155/167`; `gate rows held 31/31 (by the regex: 31)`; `missed holds: 0`. A unit run takes about 3 minutes and a regression run about 5 minutes on an RTX 5070.
 
 Rows are scored by file and position, never by id alone: some ids repeat across files.
 
