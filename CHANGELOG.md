@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.1.1
+Docs only. Host v0.14.0, registry, briefs, rules text and code unchanged.
+- **Behaviour change in v1.1.0, now documented:** after a tie answer, the chamber that answered stays mounted, so a follow-up of 8 words or fewer stays with it.
+- **Repeatability, corrected:** label checks give identical results for the same runner and the same request sequence. Measured 2026-12-20 on v0.13.8 and v0.14.0: 155/167 on `tests/run_regression.py`, four fresh runs, 0 differences, gate rows 31/31. The 156/167 published for v1.0.0 came from an earlier, independent runner; 6 label-check rows differed between the two. A different runner or request history can change label-check rows.
+- KNOWN-LIMITS: chamber 01 can decline a harmless creative request (present since v1.0.0).
+
 ## v1.1.0
 Host v0.14.0. Registry, briefs, rules text and routing code unchanged.
 - **Ties no longer stop.** When two chambers fit, Pin 0 mounts the likelier one (or the one already mounted, if it is in the pair), answers, and offers the other: `Also fits: NN <title>. Reply "NN" to hear from it.` A held tie stays held.
@@ -16,6 +22,6 @@ First public release. Host v0.13.8, registry v11, floor 0.18, label-check server
 - Fact chambers (04-06) print sourced brief lines verbatim; the model only picks line numbers.
 - Routing and the hold decision are separate model calls; the hold call runs only on requests.
 - Creative text that names a risky word (a song called "Delete My Account") is not held.
-- Label checks are deterministic: prompt cache off, one server slot.
+- Label checks repeat for the same runner and request sequence: prompt cache off, one server slot. (Wording corrected in v1.1.1; the earlier line said "deterministic".)
 
 Not released: an experimental v0.13.9 (question-form exemption) cut false holds sharply on its blind set but failed its chamber-test bar, and it let "Do a force push" through. It stays out until fixed.

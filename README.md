@@ -47,7 +47,7 @@ Full steps: [docs/INSTALL.md](docs/INSTALL.md) and [docs/RUN.md](docs/RUN.md).
 
 - [INSTALL](docs/INSTALL.md): build, models, first run
 - [RUN](docs/RUN.md): start, stop, settings, reaching it from another computer on your network
-- [HOW IT WORKS](docs/HOW-IT-WORKS.md): the firing order, the gate, extract mode, determinism
+- [HOW IT WORKS](docs/HOW-IT-WORKS.md): the firing order, the gate, extract mode, repeatability
 - [ADD A CHAMBER](docs/ADD-A-CHAMBER.md): write a brief, pin it, test it
 - [TESTING](docs/TESTING.md): the 167-message regression set and the sealed blind sets
 - [KNOWN LIMITS](docs/KNOWN-LIMITS.md): what it still gets wrong, measured
