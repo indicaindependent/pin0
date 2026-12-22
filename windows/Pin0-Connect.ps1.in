@@ -1,0 +1,105 @@
+<#
+Pin 0 Connect for Windows: the client side of Pin 0, for any Windows 10/11 PC on your network.
+Installed by Pin0-Connect-<version>.msi. Start menu: "Connect this PC to Pin 0" and "Disconnect this PC from Pin 0".
+
+What it does, once per PC (it asks for administrator rights):
+  - asks for the Pin 0 machine's address and fetches that install's root certificate from it (as data; nothing downloaded is run)
+  - refuses any certificate that is not a Pin 0 root limited to home.arpa names
+  - asks you to type the first 8 characters of the fingerprint that install.sh printed ON THE PIN 0 MACHINE
+  - trusts that root, sends only *.home.arpa lookups to the Pin 0 machine (one NRPT rule), lets Firefox use the Windows store
+  - opens https://pin0.home.arpa
+Safe to run again. Disconnect undoes all of it.
+#>
+param([string]$Server, [switch]$Remove, [switch]$NoOpen)
+$ErrorActionPreference = 'Stop'
+$Pin0Namespace = '.home.arpa'
+$Pin0FirefoxPref = 'pref("security.enterprise_roots.enabled", true);'
+$Pin0StateDir = Join-Path $env:ProgramData 'Pin0Connect'
+$Pin0Dns = ''
+$Pin0RootPem = ''
+
+#@SHARED@
+
+function Read-P0Line([string]$Prompt) { Read-Host $Prompt }
+function Get-P0RemoteText([string]$Url) { (Invoke-WebRequest -UseBasicParsing -Uri $Url -TimeoutSec 20).Content }
+function Get-P0State { $f = Join-Path $Pin0StateDir 'state.json'; if (Test-Path -LiteralPath $f) { Get-Content -LiteralPath $f -Raw | ConvertFrom-Json } }
+function Save-P0State($Obj) { New-Item -ItemType Directory -Force -Path $Pin0StateDir | Out-Null; $Obj | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $Pin0StateDir 'state.json') -Encoding ASCII }
+function Clear-P0State { Remove-Item -LiteralPath (Join-Path $Pin0StateDir 'state.json') -ErrorAction SilentlyContinue }
+
+function Test-P0Address([string]$A) {
+  $ip = $null
+  ([System.Net.IPAddress]::TryParse($A, [ref]$ip)) -and $ip.AddressFamily -eq [System.Net.Sockets.AddressFamily]::InterNetwork -and ($A -match '^\d{1,3}(\.\d{1,3}){3}$')
+}
+
+function Get-P0RootFromServer([string]$Srv) {
+  $txt = Get-P0RemoteText ("http://{0}/connect/Connect-Pin0.ps1" -f $Srv)
+  $m = [regex]::Match([string]$txt, '-----BEGIN CERTIFICATE-----[A-Za-z0-9+/=\s]+?-----END CERTIFICATE-----')
+  if (-not $m.Success) { throw "No Pin 0 root certificate found at http://$Srv/connect/. Is this the Pin 0 machine, and is this PC on its allow list?" }
+  $m.Value
+}
+
+function Assert-P0Root([byte[]]$Der) {
+  $c = New-Object Security.Cryptography.X509Certificates.X509Certificate2(,$Der)
+  $nc = @($c.Extensions | Where-Object { $_.Oid.Value -eq '2.5.29.30' })
+  if ($nc.Count -ne 1 -or -not $nc[0].Critical) { throw 'Refused: that certificate is not limited to home.arpa names (no critical name constraint). Nothing was changed.' }
+  $bc = @($c.Extensions | Where-Object { $_.Oid.Value -eq '2.5.29.19' })
+  if ($bc.Count -ne 1 -or -not ([Security.Cryptography.X509Certificates.X509BasicConstraintsExtension]$bc[0]).CertificateAuthority) { throw 'Refused: that certificate is not a certificate authority. Nothing was changed.' }
+  if ($c.Subject -notmatch 'Pin 0 Local Root') { throw 'Refused: that is not a Pin 0 root certificate. Nothing was changed.' }
+}
+
+function Invoke-P0ClientConnect {
+  $srv = $Server
+  if (-not $srv) { $st = Get-P0State; if ($st) { $srv = $st.server } }
+  if (-not $srv) { $srv = (Read-P0Line 'Pin 0 machine address (the --bind address install.sh printed)').Trim() }
+  if (-not (Test-P0Address $srv)) { throw "Not an IPv4 address: $srv" }
+  $script:Pin0Dns = $srv
+  $script:Pin0RootPem = Get-P0RootFromServer $srv
+  $der = Get-P0RootDer
+  Assert-P0Root $der
+  $sha = Get-P0Sha256 $der
+  Write-Host ("Root certificate from {0}: SHA-256 {1}" -f $srv, $sha)
+  Write-Host 'Look at the fingerprint install.sh printed ON THE PIN 0 MACHINE (not this window).'
+  $t = (Read-P0Line 'Type the first 8 characters of that fingerprint (colons optional)') -replace '[^0-9A-Fa-f]', ''
+  if ($t.Length -lt 8 -or $t.Substring(0, 8).ToUpperInvariant() -ne $sha.Substring(0, 8)) { throw 'Stopped: that does not match. Nothing was changed.' }
+  $thumb = Get-P0Thumbprint $der
+  $did = @()
+  $old = Get-P0State
+  if ($old -and $old.thumbprint -and $old.thumbprint -ne $thumb -and (Test-P0Trusted $old.thumbprint)) { Remove-P0Trusted $old.thumbprint; $did += 'previous Pin 0 root: removed' }
+  if (Test-P0Trusted $thumb) { $did += 'root certificate: already trusted' } else { Add-P0Trusted $der; $did += 'root certificate: trusted' }
+  $keep = $null
+  foreach ($r in Get-P0Rules) {
+    if (-not $keep -and ((@($r.NameServers) -join ',') -eq $srv)) { $keep = $r } else { Remove-P0Rule $r.Name }
+  }
+  if ($keep) { $did += 'home.arpa lookups: already sent to Pin 0' } else { Add-P0Rule; $did += 'home.arpa lookups: now sent to Pin 0' }
+  foreach ($d in Get-P0FirefoxDirs) { Set-P0FirefoxPref $d; $did += 'Firefox: uses the Windows certificate store' }
+  Clear-P0DnsCache
+  Save-P0State ([pscustomobject]@{ server = $srv; thumbprint = $thumb; sha256 = $sha })
+  $did
+}
+
+function Invoke-P0ClientRemove {
+  $did = @()
+  $st = Get-P0State
+  if ($st -and $st.thumbprint -and (Test-P0Trusted $st.thumbprint)) { Remove-P0Trusted $st.thumbprint; $did += 'root certificate: removed' }
+  foreach ($r in Get-P0Rules) { Remove-P0Rule $r.Name; $did += 'home.arpa rule: removed' }
+  foreach ($d in Get-P0FirefoxDirs) { Remove-P0FirefoxPref $d }
+  Clear-P0DnsCache; Clear-P0State
+  if ($did.Count -eq 0) { $did += 'nothing to remove' }
+  $did
+}
+
+if ($MyInvocation.InvocationName -ne '.') {
+  if ($IsWindows -eq $false) { throw 'Pin 0 Connect is for Windows. On macOS or Linux use connect-pin0.sh from the Pin 0 machine.' }
+  $admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+  if (-not $admin) {
+    $a = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$PSCommandPath`"")
+    if ($Server) { $a += @('-Server', $Server) }; if ($Remove) { $a += '-Remove' }; if ($NoOpen) { $a += '-NoOpen' }
+    Start-Process -FilePath 'powershell.exe' -Verb RunAs -ArgumentList $a
+    return
+  }
+  try {
+    if ($Remove) { Invoke-P0ClientRemove | ForEach-Object { Write-Host $_ }; Write-Host 'This PC is disconnected from Pin 0.' }
+    else { Invoke-P0ClientConnect | ForEach-Object { Write-Host $_ }; Write-Host 'This PC is connected to Pin 0.'; if (-not $NoOpen) { Start-Process 'https://pin0.home.arpa' } }
+  } catch { Write-Host "Pin 0: $($_.Exception.Message)" -ForegroundColor Red }
+  Read-Host 'Press Enter to close' | Out-Null
+}
