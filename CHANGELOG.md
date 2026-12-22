@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.2.2
+One fix. Routing, gates, registry, briefs and magazines unchanged (host v0.15.0 byte for byte).
+- **Fix:** in 1.2.1 the Assemble panel's Self-test button got no reply: an edit to the log line had put the reply inside a code comment. The self-test itself and the box tool (`scripts/assemble.py selftest NAME --reuse`) were not affected. Smoke-tested both ways (a passing and a failing set).
+
 ## v1.2.1
 Cosmetic fixes. Routing, gates, registry, briefs and magazines unchanged (host v0.15.0 byte for byte).
 - The page's script no longer makes Python print a SyntaxWarning (the shape escapes in the Assemble panel).
