@@ -4,6 +4,8 @@
 Host v0.15.0. Routing and gates unchanged; the original six behave as before.
 - **Chamber packs.** A chamber is now one portable file (`*.pack.json`: routing words, brief, sources, test prompts). `scripts/assemble.py` checks a set of six, installs it, self-tests it on your router, switches to it in one step and rolls back in one step. Chambers still change only through this tool, never through chat.
 - **Two magazines included:** `magazines/original-six` (the six that ship with Pin 0) and `magazines/gunslinger-six` (Software Architect, Product and UI/UX Designer, Full-Stack Software Engineer, Reverse Engineering and Interoperability Engineer, QA and Performance Engineer, Security and Release Engineer).
+- **Assemble panel on the page:** check, install, self-test, switch and roll back from the browser, each change behind your passphrase; the self-test runs as a child process.
+- **Safer packs:** titles, purposes and cautions are capped and must be one line; control characters are refused; a set records the hashes it was tested with, and switching refuses a set changed since; installs build in a temporary folder first; the names previous, active and shipped are reserved.
 - **Host:** advise mode now comes from each chamber's `answer_kind`, and the closing caution from its `caution` field, instead of slot numbers, so any set of six works. `PIN0_REGISTRY` lets the self-test load an installed set before you switch.
 
 ## v1.1.1

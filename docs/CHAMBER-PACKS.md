@@ -14,6 +14,11 @@ A **pack** is one chamber in one file (`NN-name.pack.json`). A **magazine** is a
 
 `--force` on `switch` skips the self-test requirement. Don't use it on a set you haven't tested.
 
+## On the page (Assemble panel)
+Signed in, below the chat. Pick six `.pack.json` files and press **Check**: nothing is written, and you get a table per slot (risk, kind, stale rule, fresh-until, caution) with a **CHECK** mark on any chamber that sounds like security, release or deploy work but is set LOW or create. **Install**, **Self-test**, **Switch** and **Roll back** each ask for your passphrase again (wrong tries count toward the sign-in lockout). The self-test runs as a separate process against the models the page already has loaded, and chat pauses while it runs (up to five minutes). After a switch or roll back the page unloads, and your next message loads the new set. The panel shows which set is active and which one Roll back returns to. Deleting a set stays a box-only job.
+
+On upload, the page strips control characters from every single-line field and caps title (80), purpose (400) and caution (200) before the same check the box tool runs.
+
 ## Pack format (`pin0-pack/1`)
 Required: `format`, `slot` ("01".."06"), `title`, `purpose`, `status` ("CONNECTED"), `risk` ("LOW" or "HIGH"), `answer_kind` ("create" writes; "advise" prints brief lines verbatim), `stale_policy` ("label" or "block"), `fresh_until` (YYYY-MM-DD), `signals`, `scope_in`, `scope_out` (short phrases; the router reads them), `sources` (URLs), `brief_md` (the full brief, with front matter: slot, title, answer_kind, risk, fresh_until, sources S1..Sn), `brief_sha256` (of `brief_md`, UTF-8), `tests` (6-10 `{"prompt", "expect": "NN"}`). Optional: `caution` (a fixed closing line, max 200 characters).
 

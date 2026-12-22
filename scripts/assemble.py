@@ -18,12 +18,36 @@ FORMAT = "pin0-pack/1"
 REQ = {"slot": str, "title": str, "purpose": str, "status": str, "risk": str, "answer_kind": str, "stale_policy": str,
        "fresh_until": str, "signals": list, "scope_in": list, "scope_out": list, "sources": list, "brief_md": str, "brief_sha256": str, "tests": list}
 NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,39}$")
+RESERVED = {"previous", "active", "shipped"}   # S4: names the ACTIVE marker uses
+CTRL = re.compile(r"[\x00-\x1f\x7f]")
+CTRL_BRIEF = re.compile(r"[\x00-\x08\x0b-\x1f\x7f]")   # a brief may hold newlines and tabs, nothing else
+CAPS = {"title": 80, "purpose": 400, "caution": 200}
 MAX_BRIEF = 16 * 1024
 PASS_BAR = 0.85   # share of a set's test prompts that must land on the expected chamber (a tie that includes it counts)
 
 def sha(b): return hashlib.sha256(b).hexdigest()
 def fm(t, key):
     m = re.search(r"^%s: *\"?([^\"\n]+)\"?$" % key, t.split("\n---", 1)[0], re.M); return m.group(1).strip() if m else None
+
+def _one_line(x): return re.sub(r"\s+", " ", CTRL.sub(" ", x)).strip()
+def sanitize_pack(p):
+    """Upload path (page): strip control characters from every single-line string field. brief_md is left alone; check_pack rejects bad bytes there."""
+    if not isinstance(p, dict): return p
+    q = dict(p)
+    for k in ("slot", "title", "purpose", "status", "risk", "answer_kind", "stale_policy", "fresh_until", "caution", "format", "brief_sha256"):
+        if isinstance(q.get(k), str): q[k] = _one_line(q[k])
+    for k in ("signals", "scope_in", "scope_out", "sources"):
+        if isinstance(q.get(k), list): q[k] = [_one_line(x) if isinstance(x, str) else x for x in q[k]]
+    if isinstance(q.get("tests"), list):
+        q["tests"] = [{kk: (_one_line(v) if isinstance(v, str) else v) for kk, v in x.items()} if isinstance(x, dict) else x for x in q["tests"]]
+    return q
+def _strings(p):
+    for k, v in p.items():
+        if isinstance(v, str): yield k, v
+        elif isinstance(v, list):
+            for x in v:
+                if isinstance(x, str): yield k, x
+                elif isinstance(x, dict): yield from ((k, y) for y in x.values() if isinstance(y, str))
 
 def load_packs(d):
     packs = []
@@ -37,6 +61,14 @@ def check_pack(p):
     if p.get("format") != FORMAT: e.append("format must be %s" % FORMAT)
     for k, t in REQ.items():
         if not isinstance(p.get(k), t): e.append("%s missing or not %s" % (k, t.__name__))
+    if e: return e
+    for k, v in _strings(p):
+        try: v.encode("utf-8")
+        except UnicodeEncodeError: e.append("%s is not valid UTF-8" % k); return e
+        if k != "brief_md" and CTRL.search(v): e.append("%s holds control characters (newlines included)" % k)
+    if CTRL_BRIEF.search(p["brief_md"]): e.append("brief_md holds control characters")
+    for k, n in CAPS.items():
+        if isinstance(p.get(k), str) and len(p[k]) > n: e.append("%s over %d characters" % (k, n))
     if e: return e
     if not re.fullmatch(r"0[1-6]", p["slot"]): e.append("slot must be 01..06")
     if p["status"] != "CONNECTED": e.append("status must be CONNECTED")
@@ -69,7 +101,15 @@ def check_pack(p):
     return e
 
 def check_set(d, quiet=False):
-    packs = load_packs(d); errs = []
+    packs = load_packs(d); errs = check_list(packs)
+    if not quiet:
+        print(("OK  " if not errs else "FAIL ") + d)
+        for x in errs: print("  - " + x)
+    return packs, errs
+
+def check_list(packs):
+    """packs: list of (label, dict). Returns a list of errors; empty means OK."""
+    errs = []
     if len(packs) != 6: errs.append("a set needs exactly 6 packs, found %d" % len(packs))
     slots = [p.get("slot") for _, p in packs]
     if sorted(slots) != ["01", "02", "03", "04", "05", "06"]: errs.append("slots must be 01..06 once each, got %s" % slots)
@@ -77,37 +117,59 @@ def check_set(d, quiet=False):
     if len(set(titles)) != len(titles): errs.append("titles must be unique")
     for f, p in packs:
         for x in check_pack(p): errs.append("%s: %s" % (os.path.basename(f), x))
-    if not quiet:
-        print(("OK  " if not errs else "FAIL ") + d)
-        for x in errs: print("  - " + x)
-    return packs, errs
+    return errs
+
+SECLIKE = re.compile(r"secur|release|deploy|revers|exploit|malware|credential|password|auth", re.I)
+def summary(packs):
+    """D4: one row per slot for the person to read before installing."""
+    rows = []
+    for _, p in sorted(packs, key=lambda x: str(x[1].get("slot"))):
+        text = " ".join([str(p.get("title", ""))] + [str(x) for x in p.get("scope_in", []) if isinstance(x, str)])
+        rows.append({"slot": p.get("slot"), "title": p.get("title"), "risk": p.get("risk"), "answer_kind": p.get("answer_kind"),
+                     "stale_policy": p.get("stale_policy"), "fresh_until": p.get("fresh_until"), "caution": bool(p.get("caution")),
+                     "flag": bool(SECLIKE.search(text)) and (p.get("risk") == "LOW" or p.get("answer_kind") == "create")})
+    return rows
+
+class Refused(Exception): pass
 
 def install(d, name):
-    if not NAME_RE.match(name) or name.startswith("_"): raise SystemExit("set names are lowercase letters, digits and dashes")
     packs, errs = check_set(d)
     if errs: raise SystemExit("not installed")
-    out = os.path.join(SETS, name)
-    if os.path.exists(out): raise SystemExit("set exists: %s (sets are never overwritten; pick a new name)" % name)
-    os.makedirs(os.path.join(out, "briefs"))
+    try: install_packs(packs, name)
+    except Refused as e: raise SystemExit(str(e))
+    print("installed set %s (6 chambers). Next: selftest %s, then switch %s." % (name, name, name))
+
+def install_packs(packs, name):
+    if not NAME_RE.match(name) or name in RESERVED: raise Refused("set names are lowercase letters, digits and dashes, and not %s" % "/".join(sorted(RESERVED)))
+    errs = check_list(packs)
+    if errs: raise Refused("; ".join(errs[:5]))
+    out = os.path.join(SETS, name); tmp = os.path.join(SETS, ".tmp-" + name)
+    if os.path.exists(out): raise Refused("set exists: %s (sets are never overwritten; pick a new name)" % name)
+    if os.path.exists(tmp): import shutil; shutil.rmtree(tmp)
+    os.makedirs(os.path.join(tmp, "briefs"))
     reg = []
     for _, p in sorted(packs, key=lambda x: x[1]["slot"]):
         rel = "sets/%s/briefs/%s.md" % (name, p["slot"])
-        with open(os.path.join(H, rel), "wb") as f: f.write(p["brief_md"].encode("utf-8"))
+        with open(os.path.join(tmp, "briefs", "%s.md" % p["slot"]), "wb") as f: f.write(p["brief_md"].encode("utf-8"))
         c = {k: p[k] for k in ("slot", "status", "title", "purpose", "signals", "scope_in", "scope_out", "risk", "stale_policy", "fresh_until", "sources", "answer_kind")}
         c.update({"owner_class": p.get("owner_class", "SELF"), "endpoint": p.get("endpoint", "host-dispatch"), "brief_path": rel, "brief_sha256": p["brief_sha256"]})
         if p.get("caution"): c["caution"] = p["caution"]
         reg.append(c)
-    json.dump({"now_utc": None, "chambers": reg}, open(os.path.join(out, "registry.json"), "w"), indent=1)
-    json.dump([{"slot": p["slot"], **t} for _, p in packs for t in p["tests"]], open(os.path.join(out, "tests.json"), "w"), indent=1)
-    print("installed set %s (%d chambers). Next: selftest %s, then switch %s." % (name, len(reg), name, name))
+    with open(os.path.join(tmp, "registry.json"), "w") as f: json.dump({"now_utc": None, "chambers": reg}, f, indent=1)
+    with open(os.path.join(tmp, "tests.json"), "w") as f: json.dump([{"slot": p["slot"], **t} for _, p in packs for t in p["tests"]], f, indent=1)
+    os.rename(tmp, out)   # S3: a crash leaves only .tmp-NAME, never a half set under NAME
+    return reg
 
-def selftest(name, floor=0.18):
+def _fsha(path): return sha(open(path, "rb").read())
+def selftest(name, floor=0.18, reuse=False):
     reg = os.path.join(SETS, name, "registry.json")
     if not os.path.exists(reg): raise SystemExit("no such set: %s" % name)
     tests = json.load(open(os.path.join(SETS, name, "tests.json")))
     os.environ["PIN0_REGISTRY"] = os.path.relpath(reg, H)
     sys.path.insert(0, os.path.join(ROOT, "tests")); import _servers
-    procs = _servers.start(); ok = 0; rows = []
+    running = _servers._ok(8091) and _servers._ok(8092)
+    if running and not reuse: raise SystemExit("the page has the models loaded; use --reuse to test against them")
+    procs = [] if (running and reuse) else _servers.start(); ok = 0; rows = []
     try:
         h = _servers.load_host(os.path.join(H, "host-v0.15.0.py")); h.CFG["floor"] = floor
         for t in tests:
@@ -121,37 +183,63 @@ def selftest(name, floor=0.18):
         if not hit: print("  miss: expected %s, got %s: %s" % (e, g, p))
     share = ok / len(tests)
     print("selftest %s: %d/%d on the expected chamber (%.0f%%), bar %.0f%%: %s" % (name, ok, len(tests), share * 100, PASS_BAR * 100, "PASS" if share >= PASS_BAR else "FAIL"))
-    json.dump({"set": name, "ok": ok, "n": len(tests), "pass": share >= PASS_BAR, "at": datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ")},
+    json.dump({"set": name, "ok": ok, "n": len(tests), "pass": share >= PASS_BAR, "at": datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"),
+               "registry_sha256": _fsha(reg), "tests_sha256": _fsha(os.path.join(SETS, name, "tests.json"))},
               open(os.path.join(SETS, name, "selftest.json"), "w"))
     return share >= PASS_BAR
 
+def active_names():
+    a = os.path.join(SETS, "ACTIVE"); pv = os.path.join(SETS, "_previous", "NAME")
+    rd = lambda f: open(f).read().strip() if os.path.exists(f) else "shipped"
+    return rd(a), (rd(pv) if os.path.exists(os.path.join(SETS, "_previous", "registry.json")) else None)
+
+def list_sets():
+    return sorted(n for n in os.listdir(SETS) if NAME_RE.match(n) and os.path.exists(os.path.join(SETS, n, "registry.json"))) if os.path.isdir(SETS) else []
+
 def switch(name, force=False):
+    try: print(do_switch(name, force))
+    except Refused as e: raise SystemExit(str(e))
+
+def do_switch(name, force=False):
+    if not NAME_RE.match(name) or name in RESERVED: raise Refused("bad set name")
     reg = os.path.join(SETS, name, "registry.json")
-    if not os.path.exists(reg): raise SystemExit("no such set: %s" % name)
+    if not os.path.exists(reg): raise Refused("no such set: %s" % name)
     st = os.path.join(SETS, name, "selftest.json")
-    if not force and not (os.path.exists(st) and json.load(open(st)).get("pass")):
-        raise SystemExit("refusing: set %s has no passing selftest (run selftest first)" % name)
+    if not force:
+        if not os.path.exists(st): raise Refused("refusing: set %s has no passing selftest (run selftest first)" % name)
+        r = json.load(open(st))
+        if not r.get("pass"): raise Refused("refusing: set %s has no passing selftest (run selftest first)" % name)
+        if r.get("registry_sha256") != _fsha(reg) or r.get("tests_sha256") != _fsha(os.path.join(SETS, name, "tests.json")):
+            raise Refused("refusing: set %s changed after its selftest; run selftest again" % name)   # S2
     data = json.load(open(reg))
     for c in data["chambers"]:
-        if sha(open(os.path.join(H, c["brief_path"]), "rb").read()) != c["brief_sha256"]: raise SystemExit("brief changed on disk: %s" % c["brief_path"])
+        if sha(open(os.path.join(H, c["brief_path"]), "rb").read()) != c["brief_sha256"]: raise Refused("brief changed on disk: %s" % c["brief_path"])
+    cur_name, _ = active_names()
     os.makedirs(os.path.join(SETS, "_previous"), exist_ok=True)
     prev = os.path.join(SETS, "_previous", "registry.json")
     with open(ACTIVE, "rb") as f: cur = f.read()
     with open(prev + ".tmp", "wb") as f: f.write(cur)
     os.replace(prev + ".tmp", prev)
     with open(ACTIVE + ".tmp", "w") as f: json.dump(data, f, indent=1)
+    open(os.path.join(SETS, "_previous", "NAME"), "w").write(cur_name + "\n")
     os.replace(ACTIVE + ".tmp", ACTIVE)
     open(os.path.join(SETS, "ACTIVE"), "w").write(name + "\n")
-    print("switched to %s. Restart the page to load it. Undo: rollback." % name)
+    return "switched to %s. Restart the page to load it (the page's own panel does this for you). Undo: rollback." % name
 
 def rollback():
+    try: print(do_rollback())
+    except Refused as e: raise SystemExit(str(e))
+
+def do_rollback():
     prev = os.path.join(SETS, "_previous", "registry.json")
-    if not os.path.exists(prev): raise SystemExit("nothing to roll back to")
+    if not os.path.exists(prev): raise Refused("nothing to roll back to")
+    cur_name, prev_name = active_names()
     with open(ACTIVE, "rb") as f: cur = f.read()
     os.replace(prev, ACTIVE + ".rb"); os.replace(ACTIVE + ".rb", ACTIVE)
     with open(prev, "wb") as f: f.write(cur)
-    open(os.path.join(SETS, "ACTIVE"), "w").write("previous\n")
-    print("rolled back. Restart the page to load it. Running rollback again swaps back.")
+    open(os.path.join(SETS, "ACTIVE"), "w").write((prev_name or "shipped") + "\n")
+    open(os.path.join(SETS, "_previous", "NAME"), "w").write(cur_name + "\n")
+    return "rolled back to %s. Restart the page to load it. Running rollback again swaps back." % (prev_name or "shipped")
 
 def export(d, tests_file=None):
     data = json.load(open(ACTIVE)); os.makedirs(d, exist_ok=True)
@@ -169,14 +257,16 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0]); sp = ap.add_subparsers(dest="cmd", required=True)
     sp.add_parser("check").add_argument("dir")
     i = sp.add_parser("install"); i.add_argument("dir"); i.add_argument("--name", required=True)
-    sp.add_parser("selftest").add_argument("name")
+    t = sp.add_parser("selftest"); t.add_argument("name"); t.add_argument("--reuse", action="store_true", help="use model servers that are already running (the page's)")
     s = sp.add_parser("switch"); s.add_argument("name"); s.add_argument("--force", action="store_true", help="switch without a passing selftest (not recommended)")
     sp.add_parser("rollback")
     e = sp.add_parser("export"); e.add_argument("dir"); e.add_argument("--tests")
     a = ap.parse_args()
     if a.cmd == "check": sys.exit(1 if check_set(a.dir)[1] else 0)
     if a.cmd == "install": install(a.dir, a.name)
-    if a.cmd == "selftest": sys.exit(0 if selftest(a.name) else 1)
+    if a.cmd == "selftest":
+        if not NAME_RE.match(a.name) or a.name in RESERVED: raise SystemExit("bad set name")
+        sys.exit(0 if selftest(a.name, reuse=a.reuse) else 1)
     if a.cmd == "switch": switch(a.name, a.force)
     if a.cmd == "rollback": rollback()
     if a.cmd == "export": export(a.dir, a.tests)
