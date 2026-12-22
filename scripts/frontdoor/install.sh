@@ -70,7 +70,7 @@ chmod 0440 /etc/sudoers.d/pin0-dogans.new; visudo -cf /etc/sudoers.d/pin0-dogans
 # Caddy config
 [ -e /etc/caddy/Caddyfile.pre-pin0 ] || cp -a /etc/caddy/Caddyfile /etc/caddy/Caddyfile.pre-pin0 2>/dev/null || true
 sed -e "s/@BIND@/$BIND/g" -e "s/@ALLOW@/${ALLOW//,/ }/g" -e "s/@PAGEPORT@/$PAGEPORT/g" "$HERE/Caddyfile.in" > /etc/caddy/Caddyfile
-: > /etc/caddy/pin0-apps.caddy; install -d -m 0755 /etc/caddy/pub
+install -m 0640 -o root -g caddy /dev/null /etc/caddy/pin0-apps.caddy; install -d -m 0755 /etc/caddy/pub   # F4: caddy must read it
 install -m 0755 -o root -g root "$HERE/pin0-routes" /usr/local/sbin/pin0-routes
 sed -e "s#@ROUTES@#$ROUTES#g" "$HERE/pin0-routes.path" > /etc/systemd/system/pin0-routes.path
 install -m 0644 "$HERE/pin0-routes.service" /etc/systemd/system/pin0-routes.service

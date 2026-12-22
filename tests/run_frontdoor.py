@@ -28,6 +28,12 @@ except OSError: t("routes: refuses a symlink", True)
 other = next((p.pw_name for p in pwd.getpwall() if p.pw_uid != os.getuid()), None)
 try: PR.read_routes({"routes_file": rf, "dogan_user": other}); t("routes: refuses a file owned by someone else", False)
 except ValueError: t("routes: refuses a file owned by someone else", True)
+import grp as _grp
+os.environ.update(PIN0_ROUTES_DRYRUN="1", PIN0_CADDY_GROUP=_grp.getgrgid(os.getgid()).gr_name)
+cf = os.path.join(tmp, "frontdoor.json"); json.dump({"routes_file": rf, "dogan_user": me}, open(cf, "w"))
+PR.CONF, PR.OUT, PR.DRY, PR.CADDY_GROUP = cf, os.path.join(tmp, "apps.caddy"), True, os.environ["PIN0_CADDY_GROUP"]
+os.umask(0o077); PR.main(); st_ = os.stat(PR.OUT)
+t("F4: routes file is written group-readable (0640, caddy group) even under umask 077", oct(st_.st_mode & 0o777) == "0o640" and st_.st_gid == os.getgid())
 caddy = open(os.path.join(ROOT, "scripts", "frontdoor", "Caddyfile.in")).read()
 t("Caddyfile: gate runs before the CA file and the proxy", caddy.index("import pin0_gate") < caddy.index("file_server") < caddy.index("reverse_proxy"))
 t("Caddyfile: no literal addresses (filled in at install)", "@BIND@" in caddy and "@ALLOW@" in caddy and "@PAGEPORT@" in caddy)

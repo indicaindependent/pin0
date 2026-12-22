@@ -11,4 +11,9 @@ sudo -l -U "$DOGAN" 2>/dev/null | grep -E "NOPASSWD" | grep -qv "($RUN) NOPASSWD
 code=$(sudo -u "$RUN" curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -H 'X-Pin0-Ts: 1' -H 'X-Pin0-Nonce: 00000000000000000000000000000000' -H "X-Pin0-Sig: $(printf '0%.0s' $(seq 64))" --data '{"action":"delete","args":{"project":"x"}}' http://127.0.0.1:8481/api/propose)
 case "$code" in 401|403) p "forged signed call from the build account refused ($code)";; *) f "forged signed call from the build account got $code";; esac
 curl -s -m 3 http://127.0.0.1:2019/config/ >/dev/null 2>&1 && f "Caddy admin API answers on 2019" || p "Caddy admin API is off (2019 refused)"
+systemctl is-active --quiet caddy && p "caddy.service is running" || f "caddy.service is running"
+[ "$(stat -c '%U:%G %a' /etc/caddy/pin0-apps.caddy 2>/dev/null)" = "root:caddy 640" ] && p "pin0-apps.caddy is root:caddy 640" || f "pin0-apps.caddy is root:caddy 640"
+B="$(python3 -c 'import json;print(json.load(open("/etc/pin0/frontdoor.json"))["bind"])' 2>/dev/null)"
+hc=$(curl -sk -o /dev/null -w '%{http_code}' -m 10 --resolve "pin0.home.arpa:443:$B" https://pin0.home.arpa/ 2>/dev/null)
+case "$hc" in 200|302|403) p "front door answers on 443 (HTTP $hc)";; *) f "front door answers on 443 (got '$hc')";; esac
 echo "$ok passed, $bad failed"; [ "$bad" = 0 ]

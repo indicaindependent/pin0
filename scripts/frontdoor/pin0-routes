@@ -3,11 +3,13 @@
 path unit with no arguments. It reads only the file named in /etc/pin0/frontdoor.json (root-owned), refuses a symlink
 or a file not owned by the dogan account, validates every entry, writes /etc/caddy/pin0-apps.caddy, checks the whole
 config with `caddy validate`, and restarts Caddy (its admin API is off). On any failure it keeps the previous routes and exits non-zero."""
-import json, os, pwd, re, subprocess, sys
+import grp, json, os, pwd, re, subprocess, sys
 
 CONF = os.environ.get("PIN0_FRONTDOOR_CONF", "/etc/pin0/frontdoor.json")
 OUT = os.environ.get("PIN0_APPS_CADDY", "/etc/caddy/pin0-apps.caddy")
 CADDYFILE = "/etc/caddy/Caddyfile"
+CADDY_GROUP = os.environ.get("PIN0_CADDY_GROUP", "caddy")
+DRY = os.environ.get("PIN0_ROUTES_DRYRUN") == "1"   # tests only: skip caddy validate and the restart
 NAME = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$")
 LO, HI, MAX = 8500, 8509, 10
 
@@ -40,14 +42,20 @@ def main():
     text = render(read_routes(conf))
     old = open(OUT).read() if os.path.exists(OUT) else ""
     if text == old: return 0
-    tmp = OUT + ".new"
-    with open(tmp, "w") as f: f.write(text)
-    os.chmod(tmp, 0o644); os.replace(tmp, OUT)
+    write(text)
+    if DRY: return 0
     ok = subprocess.run(["caddy", "validate", "--config", CADDYFILE, "--adapter", "caddyfile"], capture_output=True).returncode == 0
     if not ok:
-        with open(OUT, "w") as f: f.write(old)
+        write(old)
         print("pin0-routes: new routes failed caddy validate; kept the previous routes", file=sys.stderr); return 1
     return subprocess.run(["systemctl", "restart", "caddy"]).returncode   # F2: the admin API is off, so there is no reload; a restart re-reads the files
+
+def write(text):
+    """F4: Caddy runs as caddy and must read this file: root:caddy 0640 on every write, then an atomic rename."""
+    tmp = OUT + ".new"
+    with open(tmp, "w") as f: f.write(text)
+    os.chown(tmp, 0 if os.geteuid() == 0 else -1, grp.getgrnam(CADDY_GROUP).gr_gid)
+    os.chmod(tmp, 0o640); os.replace(tmp, OUT)
 
 if __name__ == "__main__":
     try: sys.exit(main())

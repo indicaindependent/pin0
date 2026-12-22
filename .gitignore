@@ -1,5 +1,5 @@
 models/
-src/
+/src/
 logs/
 web/secret/
 web/tls/
