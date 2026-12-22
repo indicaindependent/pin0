@@ -55,9 +55,20 @@ class Calla:
                 out.append({"name": p.name, "template": meta.get("template"), "published": self._live(p.name)})
         return out
 
+    def _get(self, path):
+        """Read a project file; with run_as set, through the runner AS the build account (it can't read the key).
+        Returns None when the file is missing."""
+        if self.conf.get("run_as"):
+            r = subprocess.run(["sudo", "-n", "-u", self.conf["run_as"], self.conf["runner"], "read", str(path)], capture_output=True,
+                               env={"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8"}, timeout=30)
+            if r.returncode == 3: return None
+            if r.returncode != 0: raise Refused("runner refused read: %s" % r.stderr.decode("utf-8", "replace").strip()[-200:])
+            return r.stdout.decode("utf-8", "replace")
+        return path.read_text() if path.exists() else None
+
     def _meta(self, name):
-        f = self.sb.project(name) / ".calla.json"
-        return json.loads(f.read_text()) if f.exists() else {}
+        t = self._get(self.sb.project(name) / ".calla.json")
+        return json.loads(t) if t else {}
 
     def _put(self, path, text):
         """F1b: with run_as set, every write into projects/ goes through the runner AS the build account, so a symlink
@@ -108,7 +119,8 @@ class Calla:
 
     def build(self, name, ticket=None):
         p = self.sb.project(name)
-        if (p / "package.json").exists() and "build" in json.loads((p / "package.json").read_text()).get("scripts", {}):
+        pj = self._get(p / "package.json")
+        if pj and "build" in json.loads(pj).get("scripts", {}):
             return self.sb.run(["npm", "run", "build"], p, ticket)
         return 0, "nothing to build (static site)"
 

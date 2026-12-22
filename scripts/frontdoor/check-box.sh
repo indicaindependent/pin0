@@ -16,6 +16,8 @@ systemctl is-active --quiet caddy && p "caddy.service is running" || f "caddy.se
 B="$(python3 -c 'import json;print(json.load(open("/etc/pin0/frontdoor.json"))["bind"])' 2>/dev/null)"
 hc=$(curl -sk -o /dev/null -w '%{http_code}' -m 10 --resolve "pin0.home.arpa:443:$B" https://pin0.home.arpa/ 2>/dev/null)
 case "$hc" in 200|302|403) p "front door answers on 443 (HTTP $hc)";; *) f "front door answers on 443 (got '$hc')";; esac
+SBR="$(python3 -c 'import json;print(json.load(open("/etc/pin0/run.json"))["sandbox"])')"
+sudo -u "$RUN" touch "$SBR/.pin0-probe" 2>/dev/null && { rm -f "$SBR/.pin0-probe"; f "build account can create files in the sandbox root"; } || p "build account cannot create files in the sandbox root ($(stat -c '%a %U:%G' "$SBR"))"
 # F1b race: build code swaps projects/racetest/src for a symlink into Calla's home while Calla writes 200 times.
 DH="$(getent passwd "$DOGAN" | cut -d: -f6)"; SB="$(python3 -c 'import json;print(json.load(open("/etc/pin0/run.json"))["sandbox"])')"; PY="${DOGAN_PY:-$DH/venv/bin/python}"
 if [ -x "$PY" ]; then

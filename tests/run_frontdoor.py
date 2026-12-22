@@ -67,6 +67,20 @@ t("runner write: refuses a symlink as the final name", lw and not os.path.exists
 sys.stdin = type("S", (), {"buffer": _io.BytesIO(b"hello")})()
 RN.main(["write", os.path.join(sbx, "projects", "pong", "src", "a.js")]); sys.stdin = _old
 t("runner write: writes inside projects/", open(os.path.join(sbx, "projects", "pong", "src", "a.js")).read() == "hello")
+import contextlib as _cl
+def rd(path):
+    buf = _io.BytesIO(); out = type("O", (), {"buffer": buf})()
+    with _cl.redirect_stdout(out):
+        try: rc_ = RN.main(["read", path])
+        except RN.Refused: return "REFUSED", b""
+    return rc_, buf.getvalue()
+open(os.path.join(outside, "secret.txt"), "w").write("s")
+os.symlink(os.path.join(outside, "secret.txt"), os.path.join(sbx, "projects", "pong", "sym.txt"))
+t("runner read: normal file in projects/ reads", rd(os.path.join(sbx, "projects", "pong", "src", "a.js")) == (0, b"hello"))
+r1 = rd(os.path.join(sbx, "projects", "pong", "sym.txt"))
+t("runner read: a symlink as the final name is refused", r1[1] == b"" and r1[0] != 0)
+t("runner read: a symlinked parent folder is refused", rd(os.path.join(sbx, "projects", "pong", "lnk", "secret.txt"))[0] == "REFUSED")
+t("runner read: a missing file exits 3", rd(os.path.join(sbx, "projects", "pong", "nope.json"))[0] == 3)
 t("runner: config path is hard-coded, isolated python", open(os.path.join(ROOT, "scripts", "frontdoor", "pin0-run")).readline().strip() == "#!/usr/bin/python3 -I" and "PIN0_RUN_CONF" not in open(os.path.join(ROOT, "scripts", "frontdoor", "pin0-run")).read())
 json.dump({"sandbox": sbx, "run_uid": os.getuid() + 1}, open(rc, "w"))
 t("runner: refuses to run as any account but the build account", refused(["kill", "1"]))

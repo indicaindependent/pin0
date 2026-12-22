@@ -7,6 +7,7 @@ build or a published app runs cannot sign requests to Calla. Root never runs bui
   pin0-run spawn <log> <cwd> [--env K=V ...] -- <exe> [args...]     start an app detached, print its process id
   pin0-run serve <log> <root> <bind> <port> <allow>                 start the static file server detached, print its pid
   pin0-run write <path>                                             write stdin to a file in projects/ (no symlink at the end)
+  pin0-run read  <path>                                             print a file in projects/ (no symlink at the end; 256 KB cap; exit 3 if missing)
   pin0-run kill  <pid>                                              stop an app this account started
 
 Every path is checked against /etc/pin0/run.json (root-owned): cwd and the static root must be inside the sandbox's
@@ -90,6 +91,14 @@ def main(argv):
         fd = os.open(dest, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o664)
         with os.fdopen(fd, "wb") as f: f.write(data)
         return 0
+    if op == "read":   # Max: Calla's reads from projects/ happen as this account too (it can't read the key)
+        if len(args) != 1: raise Refused("read needs one path")
+        src = os.path.abspath(args[0]); inside(src, c["projects"]); inside(os.path.dirname(src), c["projects"])
+        try: fd = os.open(src, os.O_RDONLY | os.O_NOFOLLOW)
+        except FileNotFoundError: return 3
+        with os.fdopen(fd, "rb") as f: data = f.read(262_145)
+        if len(data) > 262_144: raise Refused("file too large to read")
+        sys.stdout.buffer.write(data); return 0
     if op == "kill":
         if len(args) != 1 or not args[0].isdigit(): raise Refused("kill needs a pid")
         pid = int(args[0])

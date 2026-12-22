@@ -229,5 +229,20 @@ class TestP1(Base):
     def test_copy_button_in_page(self):
         self.assertIn("Copy hosts line", web.JS if isinstance(web.JS, str) else web.JS.decode())
 
+class TestReadOp(Base):
+    def test_reads_go_through_runner(self):
+        import unittest.mock as um
+        from pin0_dogans import calla as CM
+        c = Calla(self.sb, dict(self.conf, run_as="dogan-run", runner="/usr/local/libexec/pin0-run"))
+        def fake(cmd, **kw):
+            if cmd[5] == "read": return um.Mock(returncode=0, stdout=b'{"template": "static"}', stderr=b"")
+            return um.Mock(returncode=0, stdout=b"", stderr=b"")
+        def guard(self_, *a, **k): raise AssertionError("Calla read the shared tree itself: %s" % self_)
+        with um.patch.object(CM.subprocess, "run", side_effect=fake) as r, um.patch.object(Path, "read_text", guard):
+            self.assertEqual(c._meta("any"), {"template": "static"})
+            self.assertEqual(r.call_args[0][0][:6], ["sudo", "-n", "-u", "dogan-run", "/usr/local/libexec/pin0-run", "read"])
+        with um.patch.object(CM.subprocess, "run", return_value=um.Mock(returncode=3, stdout=b"", stderr=b"")):
+            self.assertEqual(c._meta("missing"), {})
+
 if __name__ == "__main__":
     unittest.main()
