@@ -4,6 +4,7 @@ Bind, allowed source IPs, TLS and timers come from environment, so localhost tes
 import os,sys,json,time,ssl,threading,subprocess,hmac,hashlib,secrets,importlib.util,getpass
 from http.server import ThreadingHTTPServer,BaseHTTPRequestHandler
 D=os.environ.get('PIN0_DIR',os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # repo root; override with PIN0_DIR
+CODE=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # this release's own code (Build UI), never PIN0_DIR
 PG=os.environ.get('PIN0_WEB_DIR',D+'/web')
 BIND=os.environ.get('PIN0_BIND','127.0.0.1'); PORT=int(os.environ.get('PIN0_PORT','8480'))
 ALLOW=set(x for x in os.environ.get('PIN0_ALLOW','127.0.0.1').split(',') if x)
@@ -12,7 +13,7 @@ HKF=os.environ.get('PIN0_HANDOFF_KEY','/etc/pin0/handoff.key'); CALLA=os.environ
 def calla_ui():
     """The Build panel: the vendored Calla page, with its API calls pointed at /api/build/ and the prompt prefilled from #hash."""
     if not M.get('ui'):
-        sys.path.insert(0,os.path.join(D,'addons','dogans','src')); from pin0_dogans import web as CW
+        sys.path.insert(0,os.path.join(CODE,'addons','dogans','src')); from pin0_dogans import web as CW   # 1.5.0: the UI comes from THIS tree even when PIN0_DIR points at another tree's models
         b=lambda x: x if isinstance(x,bytes) else x.encode()
         js=b(CW.JS).replace(b"'/api/",b"'/api/build/")+b";if(location.hash.length>1){const q=decodeURIComponent(location.hash.slice(1));const t=document.getElementById('dq');if(t)t.value=q}"
         M['ui']=(b(CW.HTML).replace(b'/app.css',b'/build/app.css').replace(b'/app.js',b'/build/app.js'),b(CW.CSS),js)
