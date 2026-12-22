@@ -279,6 +279,7 @@ class H(BaseHTTPRequestHandler):
                     if os.path.exists('/usr/bin/nice'): cmd=['/usr/bin/nice','-n','10']+cmd
                     try: r=subprocess.run(cmd,env=env,cwd=D,capture_output=True,timeout=ASM_SECS,stdin=subprocess.DEVNULL); out=r.stdout.decode('utf-8','replace'); code=r.returncode; eb=len(r.stderr)   # 1.2.1: result and miss lines only; raw stderr stays out of the panel
                     except subprocess.TimeoutExpired: out='Self-test timed out.'; code=124; eb=0
+                    except OSError: out='Self-test could not start.'; code=127; eb=0
                 finally:
                     ASMBUSY['on']=False; M['last']=time.time()
                 log('asm_selftest',ip,'%s rc=%d stderr_bytes=%d'%(name,code,eb)); return self.jsend(200,{'pass':code==0,'out':out[-4000:]})   # byte count only, never content (D5)

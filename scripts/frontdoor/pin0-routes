@@ -2,7 +2,7 @@
 """Pin 0 front door: turn the Build add-on's list of published apps into Caddy routes. Runs as root from a systemd
 path unit with no arguments. It reads only the file named in /etc/pin0/frontdoor.json (root-owned), refuses a symlink
 or a file not owned by the dogan account, validates every entry, writes /etc/caddy/pin0-apps.caddy, checks the whole
-config with `caddy validate`, and reloads Caddy. On any failure it keeps the previous routes and exits non-zero."""
+config with `caddy validate`, and restarts Caddy (its admin API is off). On any failure it keeps the previous routes and exits non-zero."""
 import json, os, pwd, re, subprocess, sys
 
 CONF = os.environ.get("PIN0_FRONTDOOR_CONF", "/etc/pin0/frontdoor.json")
@@ -47,7 +47,7 @@ def main():
     if not ok:
         with open(OUT, "w") as f: f.write(old)
         print("pin0-routes: new routes failed caddy validate; kept the previous routes", file=sys.stderr); return 1
-    return subprocess.run(["systemctl", "reload", "caddy"]).returncode
+    return subprocess.run(["systemctl", "restart", "caddy"]).returncode   # F2: the admin API is off, so there is no reload; a restart re-reads the files
 
 if __name__ == "__main__":
     try: sys.exit(main())

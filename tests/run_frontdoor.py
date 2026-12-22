@@ -32,6 +32,26 @@ caddy = open(os.path.join(ROOT, "scripts", "frontdoor", "Caddyfile.in")).read()
 t("Caddyfile: gate runs before the CA file and the proxy", caddy.index("import pin0_gate") < caddy.index("file_server") < caddy.index("reverse_proxy"))
 t("Caddyfile: no literal addresses (filled in at install)", "@BIND@" in caddy and "@ALLOW@" in caddy and "@PAGEPORT@" in caddy)
 
+# 1b) runner (F1) and admin API (F2), offline
+t("Caddyfile: admin API off (F2)", "admin off" in caddy)
+t("pin0-routes: applies by restart, never reload (F2)", 'systemctl", "restart"' in open(os.path.join(ROOT, "scripts", "frontdoor", "pin0-routes")).read())
+rc = os.path.join(tmp, "run.json"); sbx = os.path.join(tmp, "sbx"); os.makedirs(os.path.join(sbx, "projects", "pong")); os.makedirs(os.path.join(sbx, "toolchain", "node", "bin"))
+json.dump({"sandbox": sbx, "run_uid": os.getuid()}, open(rc, "w")); os.environ["PIN0_RUN_CONF"] = rc
+ld2 = importlib.machinery.SourceFileLoader("pin0run", os.path.join(ROOT, "scripts", "frontdoor", "pin0-run")); sp2 = importlib.util.spec_from_loader("pin0run", ld2); RN = importlib.util.module_from_spec(sp2); ld2.exec_module(RN)
+def refused(args):
+    try: RN.main(args); return False
+    except RN.Refused: return True
+npm = os.path.join(sbx, "toolchain", "node", "bin", "npm")
+t("runner: refuses a cwd outside the projects folder", refused(["exec", tmp, "--", npm]))
+t("runner: refuses a tool that is not node/npm/npx/python", refused(["exec", os.path.join(sbx, "projects", "pong"), "--", "/bin/sh", "-c", "id"]))
+t("runner: refuses environment keys outside the list", refused(["exec", os.path.join(sbx, "projects", "pong"), "--env", "LD_PRELOAD=/x", "--", npm]))
+t("runner: refuses a non-loopback static bind", refused(["serve", os.path.join(sbx, "run-logs", "l"), os.path.join(sbx, "projects", "pong"), "0.0.0.0", "8500", "127.0.0.1"]))
+t("runner: refuses to stop a process of another account", refused(["kill", "1"]) if os.getuid() != 0 else True)
+json.dump({"sandbox": sbx, "run_uid": os.getuid() + 1}, open(rc, "w"))
+t("runner: refuses to run as any account but the build account", refused(["kill", "1"]))
+srv = open(os.path.join(ROOT, "web", "server.py")).read()
+t("page: self-test that cannot start still answers (127)", "except OSError: out='Self-test could not start.'; code=127; eb=0" in srv)
+
 # 2) handoff through the page: Pin 0 page (plain, loopback) -> Calla (loopback) with the shared key
 key = os.path.join(tmp, "handoff.key"); open(key, "w").write(os.urandom(32).hex())
 dconf = os.path.join(tmp, "dconf"); os.makedirs(dconf)

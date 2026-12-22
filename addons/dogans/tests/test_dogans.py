@@ -172,5 +172,26 @@ class TestV020(Base):
         rf = Path(T) / "routes.json"; c = Calla(self.sb, dict(self.conf, routes_file=str(rf)))
         c._write_routes(); self.assertEqual(json.loads(rf.read_text()), {})
 
+class TestRunAs(Base):
+    def test_run_as_wraps_commands(self):
+        import unittest.mock as um
+        from pin0_dogans import sandbox as S
+        sb = self.sb; sb.run_as = "dogan-run"; sb.runner = "/usr/local/libexec/pin0-run"
+        nb = sb.node_bin(); nb.mkdir(parents=True, exist_ok=True); (nb / "npm").write_text(""); (nb / "npm").chmod(0o755)
+        pr = sb.root / "projects" / "rx"; pr.mkdir(parents=True, exist_ok=True)
+        with um.patch.object(S.subprocess, "run") as r:
+            r.return_value = um.Mock(returncode=0, stdout="", stderr="")
+            sb.run(["npm", "run", "build"], pr, extra_env={"NODE_ENV": "production"})
+            cmd = r.call_args[0][0]; env = r.call_args[1]["env"]
+        sb.run_as = None
+        self.assertEqual(cmd[:5], ["sudo", "-n", "-u", "dogan-run", "/usr/local/libexec/pin0-run"])
+        self.assertIn("NODE_ENV=production", cmd); self.assertEqual(cmd[cmd.index("--") + 1], str(nb / "npm"))
+        self.assertNotIn("HOME", env)
+    def test_live_counts_other_account(self):
+        import unittest.mock as um
+        c = Calla(self.sb, self.conf); (self.sb.root / "projects" / "lv").mkdir(parents=True, exist_ok=True); c._save_meta("lv", {"pid": 4242, "port": 8500})
+        with um.patch("os.kill", side_effect=PermissionError): self.assertTrue(c._live("lv"))
+        with um.patch("os.kill", side_effect=ProcessLookupError): self.assertIsNone(c._live("lv"))
+
 if __name__ == "__main__":
     unittest.main()

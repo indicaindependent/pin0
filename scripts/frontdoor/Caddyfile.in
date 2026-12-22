@@ -1,5 +1,6 @@
 # Pin 0 front door. Written by scripts/frontdoor/install.sh. One address, one allowed computer, Caddy's own local CA.
 {
+	admin off
 	default_bind @BIND@
 	auto_https disable_redirects
 }
