@@ -4,7 +4,7 @@
 Cosmetic fixes. Routing, gates, registry, briefs and magazines unchanged (host v0.15.0 byte for byte).
 - The page's script no longer makes Python print a SyntaxWarning (the shape escapes in the Assemble panel).
 - `scripts/assemble.py` records its self-test time with a timezone-aware clock (no DeprecationWarning).
-- The panel's self-test box shows the result and any misses only, not the tool's raw error output.
+- The panel's self-test box shows the result and any misses only, not the tool's raw error output. The page log records the self-test's exit code and the size of its error output in bytes, never the text.
 
 ## v1.2.0
 Host v0.15.0. Routing and gates unchanged; the original six behave as before.
