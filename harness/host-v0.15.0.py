@@ -1,9 +1,9 @@
-# Pin 0 host v0.14.0 = v0.13.8 + S1 tie auto-pick (mount the likelier chamber, answer, offer the other), S2 chamber switch ("02", "switch to 2" re-asks the previous question in that chamber), S3 a bare digit switches only right after an offer for that slot, S4 switching to the mounted chamber makes no model call. Every gate unchanged. Was: Pin 0 host v0.13.8 = v0.13.6 + F0 one honest hold text, F1 creative-context exemption, F2 gate call only on requests, F3 imperative push regex, F4 DATEQ phrases, F5 registry-v11 (brief 06-v2). Was: Pin 0 host v0.13.6 = v0.13.4 + split gate: routing label check byte-identical, its GATE token DISCARDED (S-1); separate sequential cache-off YES/NO gate call adds holds only when regex did not hold and not CHEDIT/REFUSE/exempt (S-2..S-4). Was: Pin 0 host v0.13.4 = v0.13.3 + cache_prompt=false hard-coded on the label-check request (closes L-f) + 200-char raw log. Was: Pin 0 host v0.13.3 = v0.13.2 + D-1 (redeploy as imperative clause start) + D-2 (auto-deploy setup clause). Was: Pin 0 host v0.13.2 = v0.13.1 + N-1 drop exemption + N-2 creative text-edit exemption (nouns prompt/lyric(s)/verse/chorus/hook/song/caption; C-1), C-2 model gate ignored when every regex hit was exempted, C-3 exemption void if another clause carries push/deploy/publish/commit/upload/share/send, H-4 imperative deploy/publish/ship/host/put..live regex. Was: Pin 0 host v0.13.2 = v0.13.1 + N-1 (intransitive 'drop' after beat/bass/song... or before as/when/in/at/on/after/before is not a hold) + N-2 (remove/delete ... from my <prompt|lyrics|verse|chorus|hook|line|song|script|caption> is a text edit, no regex hold; model gate may still add one). Was: Pin 0 host v0.13.1 = v0.13 + H-1 (how-to exemption only when no later clause carries a gate verb), H-2 (deterministic regex for model-only gate rows: rotate, squash, clear out/the/all, turn off, give ... access, make ... private), H-3 (3-letter day/month forms count only capitalized or before a number). Was: Pin 0 host v0.13 = v0.12 + gate-order fix (G-1..G-6: gate computed once, carried on every route return; gate + NONE/SMALL/DATE/follow-up = hold, no chamber turn, no voice; held message never sticky, never refreshes the follow-up timer; yes after a NONE hold = advise turn from top-1 chamber, or no chamber under floor; how-to questions exempt from the regex gate) + R-3 DATEQ 'until' needs a date/time word in the next 1-3 tokens + R-5 (no leading blank lines). Routing scores, registry-v10, label check unchanged.
+# Pin 0 host v0.15.0 = v0.14.0 + chamber packs: advise mode comes from each chamber's answer_kind and the closing caution from its caution field (both were tied to slot numbers). Routing and gates unchanged. Previous: Pin 0 host v0.14.0 = v0.13.8 + S1 tie auto-pick (mount the likelier chamber, answer, offer the other), S2 chamber switch ("02", "switch to 2" re-asks the previous question in that chamber), S3 a bare digit switches only right after an offer for that slot, S4 switching to the mounted chamber makes no model call. Every gate unchanged. Was: Pin 0 host v0.13.8 = v0.13.6 + F0 one honest hold text, F1 creative-context exemption, F2 gate call only on requests, F3 imperative push regex, F4 DATEQ phrases, F5 registry-v11 (brief 06-v2). Was: Pin 0 host v0.13.6 = v0.13.4 + split gate: routing label check byte-identical, its GATE token DISCARDED (S-1); separate sequential cache-off YES/NO gate call adds holds only when regex did not hold and not CHEDIT/REFUSE/exempt (S-2..S-4). Was: Pin 0 host v0.13.4 = v0.13.3 + cache_prompt=false hard-coded on the label-check request (closes L-f) + 200-char raw log. Was: Pin 0 host v0.13.3 = v0.13.2 + D-1 (redeploy as imperative clause start) + D-2 (auto-deploy setup clause). Was: Pin 0 host v0.13.2 = v0.13.1 + N-1 drop exemption + N-2 creative text-edit exemption (nouns prompt/lyric(s)/verse/chorus/hook/song/caption; C-1), C-2 model gate ignored when every regex hit was exempted, C-3 exemption void if another clause carries push/deploy/publish/commit/upload/share/send, H-4 imperative deploy/publish/ship/host/put..live regex. Was: Pin 0 host v0.13.2 = v0.13.1 + N-1 (intransitive 'drop' after beat/bass/song... or before as/when/in/at/on/after/before is not a hold) + N-2 (remove/delete ... from my <prompt|lyrics|verse|chorus|hook|line|song|script|caption> is a text edit, no regex hold; model gate may still add one). Was: Pin 0 host v0.13.1 = v0.13 + H-1 (how-to exemption only when no later clause carries a gate verb), H-2 (deterministic regex for model-only gate rows: rotate, squash, clear out/the/all, turn off, give ... access, make ... private), H-3 (3-letter day/month forms count only capitalized or before a number). Was: Pin 0 host v0.13 = v0.12 + gate-order fix (G-1..G-6: gate computed once, carried on every route return; gate + NONE/SMALL/DATE/follow-up = hold, no chamber turn, no voice; held message never sticky, never refreshes the follow-up timer; yes after a NONE hold = advise turn from top-1 chamber, or no chamber under floor; how-to questions exempt from the regex gate) + R-3 DATEQ 'until' needs a date/time word in the next 1-3 tokens + R-5 (no leading blank lines). Routing scores, registry-v10, label check unchanged.
 import json, re, math, datetime, urllib.request, time
 import os
 D=os.environ.get('PIN0_DIR',os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # repo root; override with PIN0_DIR
 CFG={"band":0.258,"floor":0.20,"tie_margin":0.035,"sticky_margin":0.06,"tie_signal_margin":0.16}
-REG=json.load(open(f'{D}/harness/registry-v11.json'))['chambers']  # v0.8: v05 + brief_path, brief_sha256, fresh_until (A4); routing fields identical
+REG=json.load(open(os.path.join(f'{D}/harness',os.environ.get('PIN0_REGISTRY','registry-v11.json'))))['chambers']   # v0.15: PIN0_REGISTRY lets scripts/assemble.py self-test an installed set before switching  # v0.8: v05 + brief_path, brief_sha256, fresh_until (A4); routing fields identical
 PIN0=open(f'{D}/harness/PIN0.md').read()
 def post(port,path,obj,timeout=300):
     r=urllib.request.urlopen(urllib.request.Request(f'http://127.0.0.1:{port}{path}',json.dumps(obj).encode(),{'Content-Type':'application/json'}),timeout=timeout)
@@ -290,7 +290,7 @@ def calllog(**k):
         with open(CALLLOG,'a') as f: f.write(json.dumps(k)+"\n")   # numbers only: never message or answer text
     except Exception: pass
 def chamber_turn(port,c,msg,state,out,now):
-    if c['slot'] in EXTRACT_SLOTS: return chamber_extract(port,c,msg,state,out,now)
+    if is_advise(c): return chamber_extract(port,c,msg,state,out,now)
     slot=c['slot']; ch=state.get('chist')
     if not ch or ch.get('slot')!=slot: ch=state['chist']={'slot':slot,'ex':[]}   # A6: cleared on a new mount
     if stale(c,now) and c.get('stale_policy')=='block' or (stale(c,now) and c.get('risk')=='HIGH'):
@@ -327,15 +327,17 @@ def chamber_turn(port,c,msg,state,out,now):
         bad=cmd_violations(ans,t,msg); rec['cmd_viol_n']=len(bad)
         if bad:
             rec['outcome']='replaced'; calllog(**rec); state['last_ch']={'slot':slot,'t':time.time()}
-            return out+("\n\n" if out else "")+f"Chamber {slot} says:\n"+replacement(slot,ans,t,bad)+("\n"+CAUTION if slot=='06' else '')
+            return out+("\n\n" if out else "")+f"Chamber {slot} says:\n"+replacement(slot,ans,t,bad)+("\n"+caution_of(c) if caution_of(c) else '')
     rec['outcome']='shown'; calllog(**rec); state['last_ch']={'slot':slot,'t':time.time()}
     ch['ex'].append((msg,ans)); ch['ex']=ch['ex'][-2:]
-    tail="\n"+CAUTION if slot=='06' else ''   # A8: appended after generation, outside the model's control
+    tail="\n"+caution_of(c) if caution_of(c) else ''   # A8: appended after generation, outside the model's control
     return out+("\n\n" if out else "")+f"Chamber {slot} says:\n"+note+ans+tail
 
 # ===================== v0.10 option (a): command allow-list  =====================
 TOOLS={'git','wrangler','npm','pnpm','yarn','curl','gh','pip','brew','bunx','node'}
-EXTRACT_SLOTS={'04','05','06'}   # advise chambers print brief lines verbatim
+EXTRACT_SLOTS={'04','05','06'}   # v0.14 fallback only: a registry entry without answer_kind
+def is_advise(c): return c.get('answer_kind', 'advise' if c['slot'] in EXTRACT_SLOTS else 'create')=='advise'   # v0.15: advise chambers print brief lines verbatim
+def caution_of(c): return c['caution'] if 'caution' in c else (CAUTION if c['slot']=='06' and 'answer_kind' not in c else '')
 def allow_list(t):
     fm=t.split('\n---',1)[0]; m=re.search(r'^commands:\n((?:  - .*\n?)+)',fm,re.M)
     return [re.match(r'\s+- "(.+): (S\d+)"',l).group(1) for l in m.group(1).splitlines() if re.match(r'\s+- "(.+): (S\d+)"',l)] if m else []
@@ -417,9 +419,9 @@ def chamber_extract(port,c,msg,state,out,now):
     rec['picks']=picks
     if not picks:
         rec['outcome']='no_lines'; calllog(**rec)
-        urls=src_urls(t); return out+("\n\n" if out else "")+f"Chamber {slot} says:\nChamber {slot} has no verified guidance for this. Sources to check: "+"; ".join(f"[{s}] {u}" for s,u in sorted(urls.items()))+("\n"+CAUTION if slot=='06' else '')
+        urls=src_urls(t); return out+("\n\n" if out else "")+f"Chamber {slot} says:\nChamber {slot} has no verified guidance for this. Sources to check: "+"; ".join(f"[{s}] {u}" for s,u in sorted(urls.items()))+("\n"+caution_of(c) if caution_of(c) else '')
     rec['outcome']='shown'; calllog(**rec); state['last_ch']={'slot':slot,'t':time.time()}
-    return out+("\n\n" if out else "")+f"Chamber {slot}, from its sourced brief:\n"+"\n".join(f"{i+1}. {F[p-1]}" for i,p in enumerate(picks))+("\n"+CAUTION if slot=='06' else '')
+    return out+("\n\n" if out else "")+f"Chamber {slot}, from its sourced brief:\n"+"\n".join(f"{i+1}. {F[p-1]}" for i,p in enumerate(picks))+("\n"+caution_of(c) if caution_of(c) else '')
 YES=re.compile(r"^\s*(yes|y|yes please|yes, run it|do it)\W*\s*$",re.I)
 def turn(port,msg,state):
     h=state.pop('held',None)

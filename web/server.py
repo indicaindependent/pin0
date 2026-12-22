@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pin 0 local chat page. Stdlib only, user space. Router: host-v0.14.0.py at floor .18  Layout: web/{server.py,setpass.py,tls/,secret/,logs/}.
+"""Pin 0 local chat page. Stdlib only, user space. Router: host-v0.15.0.py at floor .18  Layout: web/{server.py,setpass.py,tls/,secret/,logs/}.
 Bind, allowed source IPs, TLS and timers come from environment, so localhost testing and the LAN bind are the same code."""
 import os,sys,json,time,ssl,threading,subprocess,hmac,hashlib,secrets,importlib.util,getpass
 from http.server import ThreadingHTTPServer,BaseHTTPRequestHandler
@@ -53,7 +53,7 @@ def loader():
         while time.time()-t<180 and not (http_ok(8091) and http_ok(8092)): time.sleep(1)
         if not (http_ok(8091) and http_ok(8092)): raise RuntimeError('models did not come up')
         if M['host'] is None:
-            sp=importlib.util.spec_from_file_location('pin0host',D+'/harness/host-v0.14.0.py'); h=importlib.util.module_from_spec(sp); sp.loader.exec_module(h); h.CFG['floor']=0.18; M['host']=h
+            sp=importlib.util.spec_from_file_location('pin0host',D+'/harness/host-v0.15.0.py'); h=importlib.util.module_from_spec(sp); sp.loader.exec_module(h); h.CFG['floor']=0.18; M['host']=h
         M['state']='ready'; M['last']=time.time(); log('load_ready','-',f'{time.time()-t:.0f}s')
     except Exception as e:
         log('load_failed','-',type(e).__name__); unload('load_failed')

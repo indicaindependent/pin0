@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.2.0
+Host v0.15.0. Routing and gates unchanged; the original six behave as before.
+- **Chamber packs.** A chamber is now one portable file (`*.pack.json`: routing words, brief, sources, test prompts). `scripts/assemble.py` checks a set of six, installs it, self-tests it on your router, switches to it in one step and rolls back in one step. Chambers still change only through this tool, never through chat.
+- **Two magazines included:** `magazines/original-six` (the six that ship with Pin 0) and `magazines/gunslinger-six` (Software Architect, Product and UI/UX Designer, Full-Stack Software Engineer, Reverse Engineering and Interoperability Engineer, QA and Performance Engineer, Security and Release Engineer).
+- **Host:** advise mode now comes from each chamber's `answer_kind`, and the closing caution from its `caution` field, instead of slot numbers, so any set of six works. `PIN0_REGISTRY` lets the self-test load an installed set before you switch.
+
 ## v1.1.1
 Docs only. Host v0.14.0, registry, briefs, rules text and code unchanged.
 - **Behaviour change in v1.1.0, now documented:** after a tie answer, the chamber that answered stays mounted, so a follow-up of 8 words or fewer stays with it.

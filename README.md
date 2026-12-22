@@ -24,6 +24,15 @@ message ──► chamber-edit refusal ──► action gate ──► date / sm
 
 They are **examples**. Swap any of them for your own in [docs/ADD-A-CHAMBER.md](docs/ADD-A-CHAMBER.md).
 
+## Swap the six (chamber packs)
+Chambers come as packs, six to a magazine. Two magazines ship with Pin 0: `original-six` and `gunslinger-six` (a software team: architect, designer, full-stack engineer, reverse engineering and interoperability, QA and performance, security and release).
+```bash
+python3 scripts/assemble.py install magazines/gunslinger-six --name gunslinger-six
+python3 scripts/assemble.py selftest gunslinger-six      # its own test prompts, on your router
+python3 scripts/assemble.py switch gunslinger-six        # then restart the page; undo with: rollback
+```
+Details and the pack format: [docs/CHAMBER-PACKS.md](docs/CHAMBER-PACKS.md).
+
 ## What you need
 
 - Linux (tested on Ubuntu 26.04 LTS)

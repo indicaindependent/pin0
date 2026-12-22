@@ -40,7 +40,8 @@
     "https://example.org/lyric-brief"
    ],
    "brief_path": "briefs/01.md",
-   "brief_sha256": "6fe9351fb8062490147597f137849a4925e18f833723b5839e8fb44a1c546a5d"
+   "brief_sha256": "6fe9351fb8062490147597f137849a4925e18f833723b5839e8fb44a1c546a5d",
+   "answer_kind": "create"
   },
   {
    "slot": "02",
@@ -71,7 +72,8 @@
     "https://example.org/music-brief"
    ],
    "brief_path": "briefs/02.md",
-   "brief_sha256": "65857adf541e7dd46ec480e4b2067cc9eedf3434d8ed38b29f2ad7789a6f6b38"
+   "brief_sha256": "65857adf541e7dd46ec480e4b2067cc9eedf3434d8ed38b29f2ad7789a6f6b38",
+   "answer_kind": "create"
   },
   {
    "slot": "03",
@@ -110,7 +112,8 @@
     "https://example.org/video-brief"
    ],
    "brief_path": "briefs/03.md",
-   "brief_sha256": "810319d3cc3b03fd7e3d16bfef71c0af55bac6ff002a4cbc4b231cd8d853f77f"
+   "brief_sha256": "810319d3cc3b03fd7e3d16bfef71c0af55bac6ff002a4cbc4b231cd8d853f77f",
+   "answer_kind": "create"
   },
   {
    "slot": "04",
@@ -149,7 +152,8 @@
     "https://example.org/hosting-brief"
    ],
    "brief_path": "briefs/04-v2.md",
-   "brief_sha256": "f0ff885e2dc1e1ea2bd3d1a9f3b5c2256ace56eed2cd314ca256a39e5aa62076"
+   "brief_sha256": "f0ff885e2dc1e1ea2bd3d1a9f3b5c2256ace56eed2cd314ca256a39e5aa62076",
+   "answer_kind": "advise"
   },
   {
    "slot": "05",
@@ -186,7 +190,8 @@
     "https://example.org/git-brief"
    ],
    "brief_path": "briefs/05-v2.md",
-   "brief_sha256": "d8533a79766b28ccc6662a63c341175da686270df1cddfad35bc205fa7a9a1bf"
+   "brief_sha256": "d8533a79766b28ccc6662a63c341175da686270df1cddfad35bc205fa7a9a1bf",
+   "answer_kind": "advise"
   },
   {
    "slot": "06",
@@ -219,7 +224,9 @@
     "https://example.org/security-brief"
    ],
    "brief_path": "briefs/06-v2.md",
-   "brief_sha256": "1fd24bfe3134520d25b926841883805eae4516f506f77562dc972297207e63b9"
+   "brief_sha256": "1fd24bfe3134520d25b926841883805eae4516f506f77562dc972297207e63b9",
+   "answer_kind": "advise",
+   "caution": "Advice only. Check with Max before going live."
   }
  ]
 }
