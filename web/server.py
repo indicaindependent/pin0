@@ -236,7 +236,7 @@ class H(BaseHTTPRequestHandler):
                     env={'PATH':os.environ.get('PATH','/usr/bin:/bin'),'HOME':os.environ.get('HOME','/'),'LANG':'C.UTF-8','PIN0_DIR':D}   # built explicitly; PIN0_REGISTRY is set only inside the child
                     cmd=[sys.executable,D+'/scripts/assemble.py','selftest',name,'--reuse']
                     if os.path.exists('/usr/bin/nice'): cmd=['/usr/bin/nice','-n','10']+cmd
-                    try: r=subprocess.run(cmd,env=env,cwd=D,capture_output=True,timeout=ASM_SECS,stdin=subprocess.DEVNULL); out=r.stdout.decode('utf-8','replace')   # 1.2.1: result and miss lines only; raw stderr stays out of the panel; code=r.returncode
+                    try: r=subprocess.run(cmd,env=env,cwd=D,capture_output=True,timeout=ASM_SECS,stdin=subprocess.DEVNULL); out=r.stdout.decode('utf-8','replace'); code=r.returncode   # 1.2.1: result and miss lines only; raw stderr stays out of the panel
                     except subprocess.TimeoutExpired: out='Self-test timed out.'; code=124
                 finally:
                     ASMBUSY['on']=False; M['last']=time.time()
