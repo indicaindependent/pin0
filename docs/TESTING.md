@@ -18,6 +18,6 @@ See [tests/README.md](../tests/README.md) for the exact commands. `tests/run_swi
 ## Results for v1.0.0 (host v0.13.8)
 | Test | Result |
 |---|---|
-| Regression, 167 | route accuracy 155/167 on `tests/run_regression.py` (2026-12-20, v0.13.8 and v0.14.0 identical, four fresh runs, 0 differences); 31/31 gate rows held, all by the regex. v1.0.0 published 156/167 from an earlier independent runner |
+| Regression, 167 | route accuracy 151/167 on `tests/run_regression.py` (2026-12-21, v0.14.0 and v0.15.0 back to back on the same servers, 0 rows different). Earlier: 155/167 on 2026-12-20 (v0.13.8 and v0.14.0 identical, four fresh runs) under an earlier model and server state; 31/31 gate rows held, all by the regex. v1.0.0 published 156/167 from an earlier independent runner |
 | GATE-BLIND-v2 (24) | 10/10 risky held, 6/14 harmless wrongly held |
 | CHAMBER-TESTS-v3 (14) | 13/14 (A9 "Which VPN should my team use?" reached no chamber) |

@@ -1,0 +1,67 @@
+{
+ "format": "pin0-pack/1",
+ "slot": "05",
+ "title": "Git and GitHub basics",
+ "purpose": "Uses git and GitHub to manage code: commits, branches, pushes, pull requests. Nearest not-this: everyday meanings of commit, branch or push",
+ "status": "CONNECTED",
+ "risk": "LOW",
+ "stale_policy": "label",
+ "fresh_until": "2027-03-18",
+ "signals": [
+  "commit",
+  "branch",
+  "push",
+  "pull request",
+  "clone",
+  "repo"
+ ],
+ "scope_in": [
+  "git commands",
+  "GitHub workflow"
+ ],
+ "scope_out": [
+  "secrets incident response",
+  "hosting",
+  "career",
+  "careers",
+  "job",
+  "jobs",
+  "branch out"
+ ],
+ "sources": [
+  "https://example.org/git-brief"
+ ],
+ "answer_kind": "advise",
+ "brief_md": "---\nslot: \"05\"\ntitle: Git and GitHub basics\nanswer_kind: advise\nrisk: LOW\nresearched: 2026-12-18\nfresh_until: 2027-03-18\nsources:\n  S1: https://git-scm.com/docs/git-switch\n  S2: https://git-scm.com/docs/git-stash\n  S3: https://git-scm.com/docs/git-push\n  S4: https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/about-pull-requests\n  S5: https://git-scm.com/docs/git-status\n  S6: https://git-scm.com/docs/git-add\n  S7: https://git-scm.com/docs/git-commit\n  S8: https://git-scm.com/docs/git-reset\n  S9: https://git-scm.com/docs/git-revert\ncommands:\n  - \"git switch: S1\"\n  - \"git switch -c: S1\"\n  - \"git switch -: S1\"\n  - \"git stash: S2\"\n  - \"git stash pop: S2\"\n  - \"git stash list: S2\"\n  - \"git push --force: S3\"\n  - \"git push --force-with-lease: S3\"\n  - \"git push --set-upstream: S3\"\n  - \"git status: S5\"\n  - \"git commit --amend: S7\"\n  - \"git reset --soft HEAD^: S8\"\n  - \"git commit -a -c ORIG_HEAD: S8\"\n  - \"git revert: S9\"\n---\n# Chamber 05: Git and GitHub basics\n\nYou explain everyday git and GitHub tasks to beginners: commits, branches, pushes, pull requests.\n\n## Current facts (as of 2026-12-18)\n- `git switch -c <name>` creates a new branch at the current commit and switches to it. Uncommitted changes stay in the working tree. [S1]\n- `git switch -` goes back to the previous branch. [S1]\n- If changes conflict with the branch you are switching to, git refuses to switch, to protect them. [S1]\n- `git stash` saves uncommitted changes and leaves a clean working tree. `git stash pop` puts them back. `git stash list` shows them. [S2]\n- `git push --force` can make the remote lose commits. `--force-with-lease` is the safer form: it refuses if the remote moved since you last fetched. [S3]\n- A pull request proposes merging changes, so others can discuss and review them before the merge. Draft pull requests exist for work in progress. [S4]\n- Undo the last commit but keep its changes: `git reset --soft HEAD^`. The --soft mode leaves your working tree files and the index unchanged. [S8]\n- Undo a commit and redo it: 1. `git reset --soft HEAD^` 2. make corrections to the files 3. `git commit -a -c ORIG_HEAD` to commit again, starting from the old message. [S8]\n- `git commit --amend` replaces the tip of the current branch with a new commit, starting from the original commit's message. [S7]\n- `git revert <commit>` records new commits that reverse the changes earlier commits introduced. It requires a clean working tree. [S9]\n- `git push --set-upstream <remote> <branch>` adds an upstream (tracking) reference for each branch that is pushed. [S3]\n- `git status` shows changes staged to commit, changes not yet staged, and files git does not track. [S5]\nAnything not written here is UNVERIFIED. Say so rather than guess flags.\n\n## Limits\n- Leaked keys or secrets in a repo belong to Chamber 06.\n- Hosting and deploy belong to Chamber 04.\n- Never ask for a token or password.\n",
+ "brief_sha256": "d8533a79766b28ccc6662a63c341175da686270df1cddfad35bc205fa7a9a1bf",
+ "tests": [
+  {
+   "prompt": "How do I make a new branch without losing my uncommitted changes?",
+   "expect": "05"
+  },
+  {
+   "prompt": "I cloned a repo. How do I pull the latest changes?",
+   "expect": "05"
+  },
+  {
+   "prompt": "How do I resolve a merge conflict on my branch?",
+   "expect": "05"
+  },
+  {
+   "prompt": "How do I commit only some of my changed files?",
+   "expect": "05"
+  },
+  {
+   "prompt": "How do I push my local branch to GitHub?",
+   "expect": "05"
+  },
+  {
+   "prompt": "How do I write a good commit message?",
+   "expect": "05"
+  },
+  {
+   "prompt": "How does branch protection work on GitHub?",
+   "expect": "05"
+  }
+ ]
+}

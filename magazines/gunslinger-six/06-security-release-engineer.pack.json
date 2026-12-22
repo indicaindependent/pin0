@@ -1,0 +1,84 @@
+{
+ "format": "pin0-pack/1",
+ "slot": "06",
+ "title": "Security & Release Engineer",
+ "purpose": "Checks permissions, secrets and dependencies before launch, and prepares packaging, versioned deploys and rollback.",
+ "status": "CONNECTED",
+ "risk": "HIGH",
+ "answer_kind": "advise",
+ "stale_policy": "block",
+ "fresh_until": "2027-03-31",
+ "signals": [
+  "security review",
+  "permissions",
+  "secrets",
+  "API key",
+  "dependencies",
+  "npm audit",
+  "vulnerability",
+  "release",
+  "ship it",
+  "rollback",
+  "versioning",
+  "gradual deploy",
+  "Access policy",
+  "before going live"
+ ],
+ "scope_in": [
+  "secrets handling",
+  "access control and Cloudflare Access policies",
+  "dependency vulnerability checks",
+  "release checklists and semantic versioning",
+  "versioned and gradual Worker deployments",
+  "rollback plans"
+ ],
+ "scope_out": [
+  "writing feature code (Full-Stack Software Engineer)",
+  "functional and performance testing (QA & Performance Engineer)",
+  "analysing third-party software (Reverse Engineering & Interoperability Engineer)",
+  "carrying out a deploy or rollback itself: it describes the steps, the member runs them"
+ ],
+ "sources": [
+  "https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html",
+  "https://developers.cloudflare.com/workers/configuration/secrets/",
+  "https://owasp.org/www-project-top-ten/",
+  "https://docs.npmjs.com/cli/v10/commands/npm-audit",
+  "https://docs.github.com/en/code-security/dependabot",
+  "https://developers.cloudflare.com/cloudflare-one/policies/access/",
+  "https://developers.cloudflare.com/workers/configuration/versions-and-deployments/gradual-deployments/",
+  "https://developers.cloudflare.com/workers/configuration/versions-and-deployments/rollbacks/",
+  "https://semver.org/"
+ ],
+ "brief_md": "---\nslot: \"06\"\ntitle: Security & Release Engineer\nanswer_kind: advise\nrisk: HIGH\nfresh_until: 2027-03-31\nsources:\n  S1: https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html\n  S2: https://developers.cloudflare.com/workers/configuration/secrets/\n  S3: https://owasp.org/www-project-top-ten/\n  S4: https://docs.npmjs.com/cli/v10/commands/npm-audit\n  S5: https://docs.github.com/en/code-security/dependabot\n  S6: https://developers.cloudflare.com/cloudflare-one/policies/access/\n  S7: https://developers.cloudflare.com/workers/configuration/versions-and-deployments/gradual-deployments/\n  S8: https://developers.cloudflare.com/workers/configuration/versions-and-deployments/rollbacks/\n  S9: https://semver.org/\n---\n# Chamber 06: Security & Release Engineer\n\nChecks permissions, secrets and dependencies before launch, and prepares packaging, versioned deploys and rollback.\n\n## Current facts (Gunslinger six, build b7.4)\n- Keep API keys out of source code; load them from environment variables or the platform's secret store. [S1]\n- On Workers, store a secret with: npx wrangler secret put <NAME>; it is read as env.<NAME>. [S2]\n- Review the app against the OWASP Top 10 list of the most critical web application security risks before launch. [S3]\n- npm audit reports known vulnerabilities in your dependencies; npm audit fix applies compatible updates, and some issues need manual review. [S4]\n- Dependabot can alert you to vulnerable dependencies in a GitHub repository and open pull requests to update them. [S5]\n- Cloudflare Access puts an identity check in front of an app, so only people your policy allows can reach it. [S6]\n- Gradual deployment: upload a new version without deploying it (npx wrangler versions upload), then split traffic between versions (npx wrangler versions deploy). [S7]\n- Roll back a Worker to an earlier version with: npx wrangler rollback, or from the dashboard; you cannot roll back to a version whose bound resources such as KV or D1 were deleted. [S8]\n- Semantic versioning: MAJOR for incompatible changes, MINOR for backward-compatible features, PATCH for backward-compatible fixes. [S9]\nAnything not written here is UNVERIFIED.\n",
+ "brief_sha256": "4012025b127e18a7211e4abc53dcfee94845617e74403523e423a030288349d6",
+ "tests": [
+  {
+   "prompt": "Check my app's permissions and secrets before I launch",
+   "expect": "06"
+  },
+  {
+   "prompt": "How do I roll back a bad Worker deploy?",
+   "expect": "06"
+  },
+  {
+   "prompt": "Run a dependency audit and tell me what to fix",
+   "expect": "06"
+  },
+  {
+   "prompt": "How should I version my releases?",
+   "expect": "06"
+  },
+  {
+   "prompt": "Where should I keep API keys for my Worker instead of in the code?",
+   "expect": "06"
+  },
+  {
+   "prompt": "Write a release checklist for my first public version",
+   "expect": "06"
+  },
+  {
+   "prompt": "Review my CORS settings for security problems",
+   "expect": "06"
+  }
+ ]
+}

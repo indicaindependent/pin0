@@ -9,7 +9,7 @@ An experimental fix (a question-form exemption) cut this to 0 of 10 on a fresh s
 - Off-topic questions inside a chamber's area can reach no chamber ("Which VPN should my team use?").
 - "Delete the stale branches and tags" routes as a music/git tie. It is still held, and nothing is offered.
 - "I pushed a bad commit" can show extra true lines (force-with-lease, set-upstream) next to the useful one.
-- 12 of the 167 regression messages route differently from their label (155/167 on `tests/run_regression.py`).
+- 16 of the 167 regression messages route differently from their label (151/167 on `tests/run_regression.py`, measured 2026-12-21 on hosts v0.14.0 and v0.15.0 back to back, 0 rows different between them). The same runner scored 155/167 on 2026-12-20 under an earlier model and server state; the 7 rows that moved are all label-check rows, and the gate still held 31/31 with 0 extra holds.
 - Label-check rows can differ between runners or request histories. The same runner and request sequence repeat exactly.
 
 ## Chamber answers

@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.2.0
+Host v0.15.0. Routing and gates unchanged; the original six behave as before.
+- **Chamber packs.** A chamber is now one portable file (`*.pack.json`: routing words, brief, sources, test prompts). `scripts/assemble.py` checks a set of six, installs it, self-tests it on your router, switches to it in one step and rolls back in one step. Chambers still change only through this tool, never through chat.
+- **Two magazines included:** `magazines/original-six` (the six that ship with Pin 0) and `magazines/gunslinger-six` (Software Architect, Product and UI/UX Designer, Full-Stack Software Engineer, Reverse Engineering and Interoperability Engineer, QA and Performance Engineer, Security and Release Engineer).
+- **Assemble panel on the page:** check, install, self-test, switch and roll back from the browser, each change behind your passphrase; the self-test runs as a child process.
+- **Safer packs:** titles, purposes and cautions are capped and must be one line; control characters are refused; a set records the hashes it was tested with, and switching refuses a set changed since; installs build in a temporary folder first; the names previous, active and shipped are reserved.
+- **Measured for this release (2026-12-21, on an RTX 5070):** units 47/47; regression 151/167 with gate rows 31/31 and 0 extra or missed holds, identical to v1.1.1 run back to back (the 155/167 from 2026-12-20 came from an earlier model and server state); switch 22/22; assemble 28/28; magazine self-tests original-six 42/42 and gunslinger-six 41/42 (85% bar); switch to gunslinger-six and roll back verified with live chat. The Assemble panel's endpoints were tested over HTTP and the same steps by command line; its buttons were not click-tested.
+- **Host:** advise mode now comes from each chamber's `answer_kind`, and the closing caution from its `caution` field, instead of slot numbers, so any set of six works. `PIN0_REGISTRY` lets the self-test load an installed set before you switch.
+
 ## v1.1.1
 Docs only. Host v0.14.0, registry, briefs, rules text and code unchanged.
 - **Behaviour change in v1.1.0, now documented:** after a tie answer, the chamber that answered stays mounted, so a follow-up of 8 words or fewer stays with it.

@@ -1,6 +1,6 @@
 # How it works
 
-Pin 0 is one small Python host (`harness/host-v0.14.0.py`), a registry of chambers (`harness/registry-v11.json`), one brief per chamber (`harness/briefs/`), the rules text (`harness/PIN0.md`) and a page server (`web/server.py`). Two llama.cpp servers run locally: gpt-oss-20b for language (port 8091) and EmbeddingGemma for routing (port 8092).
+Pin 0 is one small Python host (`harness/host-v0.15.0.py`), a registry of chambers (`harness/registry-v11.json`), one brief per chamber (`harness/briefs/`), the rules text (`harness/PIN0.md`) and a page server (`web/server.py`). Two llama.cpp servers run locally: gpt-oss-20b for language (port 8091) and EmbeddingGemma for routing (port 8092).
 
 ## The firing order (every message)
 1. **Chamber-edit refusal.** "Add a chamber", "delete chamber 03": refused. Chambers change only by editing files.
@@ -31,4 +31,4 @@ Temperature 0 was not enough on llama.cpp. Two settings made the label check rep
 - `cache_prompt: false` on the label-check and gate calls (the prompt cache changed answers depending on request order)
 - one server slot (`-np 1 -b 512 -ub 512`) on the language server (with several slots, the previous request changed the next one's label)
 
-With both, the same runner and the same request sequence give identical label results across fresh restarts (measured 2026-12-20: four fresh runs, 0 differences). A different runner or request history can change label-check rows: an earlier independent runner scored 156/167 where `tests/run_regression.py` scores 155/167, with 6 label-check rows different. Chamber answers (the writing itself) still run with the cache on.
+With both, the same runner and the same request sequence give identical label results across fresh restarts (measured 2026-12-20: four fresh runs, 0 differences). A different runner or request history can change label-check rows: an earlier independent runner scored 156/167 where `tests/run_regression.py` scores 155/167, with 6 label-check rows different. The model and server state matters too: the same runner scored 155/167 on 2026-12-20 and 151/167 on 2026-12-21, with both hosts identical on each night. Compare hosts back to back, not against an old number. Chamber answers (the writing itself) still run with the cache on.

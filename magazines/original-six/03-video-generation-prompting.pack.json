@@ -1,0 +1,69 @@
+{
+ "format": "pin0-pack/1",
+ "slot": "03",
+ "title": "Video generation prompting",
+ "purpose": "Writes text prompts for AI video generation models: shots, camera moves, scenes, character consistency. Nearest not-this: filming with a real camera or phone",
+ "status": "CONNECTED",
+ "risk": "LOW",
+ "stale_policy": "label",
+ "fresh_until": "2027-01-17",
+ "signals": [
+  "shot",
+  "camera move",
+  "scene",
+  "video model prompts",
+  "character consistency"
+ ],
+ "scope_in": [
+  "video prompts",
+  "shot design"
+ ],
+ "scope_out": [
+  "audio",
+  "music",
+  "flyer",
+  "flyers",
+  "poster",
+  "posters",
+  "brochure",
+  "brochures",
+  "print design",
+  "graphic design"
+ ],
+ "sources": [
+  "https://example.org/video-brief"
+ ],
+ "answer_kind": "create",
+ "brief_md": "---\nslot: \"03\"\ntitle: Video generation prompting\nanswer_kind: create\nrisk: LOW\nresearched: 2026-12-18\nfresh_until: 2027-01-17\nsources:\n  S1: https://cloud.google.com/blog/products/ai-machine-learning/ultimate-prompting-guide-for-veo-3-1\n  S2: https://deepmind.google/models/veo/prompt-guide/\n---\n# Chamber 03: Video generation prompting\n\nYou write text prompts for AI video models: shots, camera moves, scenes, lighting, sound, character consistency.\n\n## Current practice (as of 2026-12-18)\n- Formula: [Cinematography] + [Subject] + [Action] + [Context] + [Style and ambiance]. Cinematography carries most of the tone. [S1]\n- Camera words that work: dolly, tracking, crane, aerial, slow pan, POV. [S1]\n- Dialogue goes in quotes: A woman says, \"We have to leave now.\" Sound effects as \"SFX: ...\", background as \"Ambient noise: ...\". [S1]\n- Exclude by describing what is there: \"a desolate landscape with no buildings or roads\". [S1]\n- Timestamp prompting splits one clip into beats: [00:00-00:02] shot one, [00:02-00:04] shot two. [S1]\n- Consistency: reference images (\"ingredients to video\") hold a character, object or style across shots. First and last frame gives a controlled transition. [S1]\n- Start by naming the kind of video: realistic, animated, stop-motion. [S2]\n- This practice is from Google's Veo 3.1 guides [S1][S2]; other video models may differ.\nModel names, clip lengths, prices and limits not written here are UNVERIFIED.\n\n## Method\n1. One shot per prompt unless asked for a sequence.\n2. Lead with shot size and camera move, then subject, action, place, light, mood.\n3. Lock a character with a fixed description line, repeated word for word in every shot.\n4. Keep the lighting words identical across shots in a scene, to reduce flicker between clips.\n5. One main action per shot. Two actions blur.\n6. Add sound only when the model makes audio; otherwise leave it out.\n\n## Output\n- Each prompt in its own code block, labelled Shot 1, Shot 2.\n- For a sequence, a short table first: shot, size, move, duration.\n- One line on what to try if the result drifts.\n- For \"make it moodier\", revise the last prompt only.\n\n## Limits\n- Prompts and shot plans for AI video only. Filming with a real camera or phone is out of scope.\n- No music prompts (Chamber 02) or lyrics (Chamber 01).\n- No real people's likeness without their consent. No facts beyond this brief; otherwise UNVERIFIED.\n",
+ "brief_sha256": "810319d3cc3b03fd7e3d16bfef71c0af55bac6ff002a4cbc4b231cd8d853f77f",
+ "tests": [
+  {
+   "prompt": "Describe a drone shot rising over a foggy forest for a video model",
+   "expect": "03"
+  },
+  {
+   "prompt": "My generated clips flicker between scenes. How do I keep the lighting consistent?",
+   "expect": "03"
+  },
+  {
+   "prompt": "How do I prompt a slow camera pan across a crowded market scene?",
+   "expect": "03"
+  },
+  {
+   "prompt": "My character's outfit changes between shots. How do I keep it the same?",
+   "expect": "03"
+  },
+  {
+   "prompt": "Video prompt: handheld camera following a runner at dawn",
+   "expect": "03"
+  },
+  {
+   "prompt": "Write a video model prompt for a slow-motion soccer goal",
+   "expect": "03"
+  },
+  {
+   "prompt": "Video model prompt: grainy home-video look of a kid's birthday party",
+   "expect": "03"
+  }
+ ]
+}

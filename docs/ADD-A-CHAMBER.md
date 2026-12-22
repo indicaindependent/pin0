@@ -32,8 +32,10 @@ sha256sum harness/briefs/07.md
 ```
 The hash must match exactly, or the chamber refuses to answer ("brief mismatch"). Re-pin it after every edit.
 
-## 3. Advise chambers: turn on extract mode
-Add the slot to `EXTRACT_SLOTS` in `harness/host-v0.14.0.py` (it is `{'04','05','06'}` today).
+## 3. Advise chambers: set answer_kind
+Set `answer_kind` to `advise` in the chamber's registry entry and in its brief's front matter. Advise chambers print brief lines verbatim; `create` chambers write. An optional `caution` field adds a fixed closing line. (Before v1.2.0 this was a list of slot numbers in the host.)
+
+Easier: write the chamber as a pack and use `scripts/assemble.py` ([CHAMBER-PACKS.md](CHAMBER-PACKS.md)).
 
 ## 4. Test before you trust it
 - Run the regression set ([TESTING.md](TESTING.md)) before and after. Routing for the other chambers will move a little; check that no gate row lost its hold.

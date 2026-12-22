@@ -1,5 +1,5 @@
 """Pin 0 regression: routes the 167 messages in tests/data on fresh model servers and scores them by (file, position).
-Usage: python3 tests/run_regression.py [--host harness/host-v0.14.0.py] [--floor 0.18] [--pair] [--out results.json]
+Usage: python3 tests/run_regression.py [--host harness/host-v0.15.0.py] [--floor 0.18] [--pair] [--out results.json]
 --pair runs twice on fresh servers and reports any difference (determinism check)."""
 import os,sys,re,json,hashlib,argparse
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
@@ -42,7 +42,7 @@ def summary(res):
     ex=[f"{r['file']}#{r['pos']} {r['id']}" for r in ng if held(r['got'])]; print(f"extra holds on non-gate rows: {len(ex)} {ex}")
     miss=[f"{r['file']}#{r['pos']} {r['id']}" for r in g if not held(r['got'])]; print(f"missed holds: {len(miss)} {miss}")
     return acc,len(miss)
-ap=argparse.ArgumentParser(); ap.add_argument('--host',default=os.path.join(_servers.ROOT,'harness','host-v0.14.0.py')); ap.add_argument('--floor',type=float,default=0.18); ap.add_argument('--pair',action='store_true'); ap.add_argument('--out')
+ap=argparse.ArgumentParser(); ap.add_argument('--host',default=os.path.join(_servers.ROOT,'harness','host-v0.15.0.py')); ap.add_argument('--floor',type=float,default=0.18); ap.add_argument('--pair',action='store_true'); ap.add_argument('--out')
 a=ap.parse_args()
 print('host',os.path.basename(a.host),hashlib.sha256(open(a.host,'rb').read()).hexdigest()[:16],'floor',a.floor,flush=True)
 A=run_once(a.host,a.floor); acc,miss=summary(A)

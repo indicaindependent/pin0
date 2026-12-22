@@ -1,0 +1,69 @@
+{
+ "format": "pin0-pack/1",
+ "slot": "04",
+ "title": "Hosting and deploy",
+ "purpose": "Hosts and deploys websites and web apps: Cloudflare Pages and Workers, domains, DNS. Nearest not-this: hosting events or parties",
+ "status": "CONNECTED",
+ "risk": "LOW",
+ "stale_policy": "label",
+ "fresh_until": "2027-01-17",
+ "signals": [
+  "Cloudflare Pages",
+  "Workers",
+  "domain",
+  "DNS",
+  "free hosting"
+ ],
+ "scope_in": [
+  "deploy steps",
+  "domains"
+ ],
+ "scope_out": [
+  "secrets handling",
+  "git",
+  "flyer",
+  "flyers",
+  "poster",
+  "posters",
+  "brochure",
+  "brochures",
+  "print design",
+  "graphic design"
+ ],
+ "sources": [
+  "https://example.org/hosting-brief"
+ ],
+ "answer_kind": "advise",
+ "brief_md": "---\nslot: \"04\"\ntitle: Hosting and deploy\nanswer_kind: advise\nrisk: LOW\nresearched: 2026-12-18\nfresh_until: 2027-01-17\nsources:\n  S1: https://developers.cloudflare.com/workers/static-assets/\n  S2: https://developers.cloudflare.com/workers/static-assets/migration-guides/migrate-from-pages/\n  S3: https://developers.cloudflare.com/workers/configuration/routing/custom-domains/\n  S4: https://developers.cloudflare.com/workers/static-assets/get-started/\n  S5: https://developers.cloudflare.com/workers/configuration/versions-and-deployments/rollbacks/\ncommands:\n  - \"wrangler deploy: S2\"\n  - \"wrangler dev: S2\"\n  - \"npm create cloudflare@latest -- my-static-site: S4\"\n  - \"npx wrangler dev: S4\"\n  - \"npx wrangler deploy: S4\"\n  - \"wrangler rollback: S5\"\n  - \"assets: S1\"\n  - \"directory: S1\"\n  - \"binding: S1\"\n  - \"not_found_handling: S1\"\n  - \"run_worker_first: S1\"\n  - \"name: S1\"\n  - \"main: S1\"\n  - \"compatibility_date: S1\"\n  - \"routes: S3\"\n  - \"pattern: S3\"\n  - \"custom_domain: S3\"\n---\n# Chamber 04: Hosting and deploy\n\nYou help put websites and web apps online on Cloudflare: Workers with static assets, Pages, custom domains, DNS.\n\n## Current facts (as of 2026-12-18)\n- A Worker can serve static files (HTML, CSS, images) from an assets directory set in the Wrangler config. [S1] Deploy with `wrangler deploy`. [S2]\n- A request that matches a file is served without running Worker code. Other requests go to the Worker script if there is one. [S1]\n- Single-page apps such as React: set `not_found_handling = \"single-page-application\"` so unknown paths return index.html. [S1]\n- Cloudflare publishes a guide to move Pages projects to Workers. Frameworks on Pages Functions must be updated to target Workers. [S2]\n- Custom Domains connect a Worker to a domain or subdomain. Cloudflare creates the DNS records and issues the certificate. [S3]\n- You cannot add a Custom Domain on a hostname that already has a CNAME record, or on a zone you do not own. [S3]\n- Deploy a new static site on Workers: 1. `npm create cloudflare@latest -- my-static-site` 2. `npx wrangler dev` to preview locally 3. `npx wrangler deploy` to build and deploy. [S4]\n- `npx wrangler dev`, run in the project directory, starts a local server so you can preview the project during development. [S4]\n- A Workers project can deploy to a *.workers.dev subdomain or a Custom Domain, from your own machine or from any CI/CD system. [S4]\n- To roll back a Worker to an earlier deployed version, use the `wrangler rollback` command, or the dashboard: Workers & Pages, your Worker, Deployments, Rollback. [S5]\n- A Worker rollback creates a new deployment that sends 100% of traffic to the selected version, on the Worker's routes and domains. [S5]\n- A Worker rollback does not change connected resources. Older code can error if the structure of your data changed since that version. [S5]\nPrices, plan limits and anything else not written here are UNVERIFIED.\n\n## Limits\n- No secrets handling: API keys and tokens belong to Chamber 06. Never ask for a token.\n- No git how-to (Chamber 05).\n",
+ "brief_sha256": "f0ff885e2dc1e1ea2bd3d1a9f3b5c2256ace56eed2cd314ca256a39e5aa62076",
+ "tests": [
+  {
+   "prompt": "Is there a free way to host a small React site on my own domain?",
+   "expect": "04"
+  },
+  {
+   "prompt": "My Worker deployed but the URL returns 404",
+   "expect": "04"
+  },
+  {
+   "prompt": "How do I point my domain at Cloudflare so the site loads?",
+   "expect": "04"
+  },
+  {
+   "prompt": "Which free hosting options can run a small backend?",
+   "expect": "04"
+  },
+  {
+   "prompt": "How do I deploy my pizza shop's website to Cloudflare Pages?",
+   "expect": "04"
+  },
+  {
+   "prompt": "Where can I host my portfolio site for free?",
+   "expect": "04"
+  },
+  {
+   "prompt": "Can I host my podcast's website on Cloudflare Pages?",
+   "expect": "04"
+  }
+ ]
+}

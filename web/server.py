@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pin 0 local chat page. Stdlib only, user space. Router: host-v0.14.0.py at floor .18  Layout: web/{server.py,setpass.py,tls/,secret/,logs/}.
+"""Pin 0 local chat page. Stdlib only, user space. Router: host-v0.15.0.py at floor .18  Layout: web/{server.py,setpass.py,tls/,secret/,logs/}.
 Bind, allowed source IPs, TLS and timers come from environment, so localhost testing and the LAN bind are the same code."""
 import os,sys,json,time,ssl,threading,subprocess,hmac,hashlib,secrets,importlib.util,getpass
 from http.server import ThreadingHTTPServer,BaseHTTPRequestHandler
@@ -34,6 +34,10 @@ def check_pass(p):
     return hmac.compare_digest(h.hex(),j['hash'])
 # ---- model lifecycle: on-demand start, L1 free-VRAM check, yield to ComfyUI, idle unload
 LOCK=threading.Lock(); M={'state':'off','procs':[],'last':time.time(),'host':None}
+# ---- Assemble panel (v1.2.0): same functions as scripts/assemble.py; selftest runs as a child process (Max D1)
+_asp=importlib.util.spec_from_file_location('pin0assemble',D+'/scripts/assemble.py'); ASM=importlib.util.module_from_spec(_asp); _asp.loader.exec_module(ASM)
+ASMLOCK=threading.Lock(); ASMBUSY={'on':False}
+ASM_BODY=6*256*1024+64*1024; ASM_SECS=300
 def http_ok(port):
     import urllib.request
     try: return b'ok' in urllib.request.urlopen(f'http://127.0.0.1:{port}/health',timeout=2).read()
@@ -53,7 +57,7 @@ def loader():
         while time.time()-t<180 and not (http_ok(8091) and http_ok(8092)): time.sleep(1)
         if not (http_ok(8091) and http_ok(8092)): raise RuntimeError('models did not come up')
         if M['host'] is None:
-            sp=importlib.util.spec_from_file_location('pin0host',D+'/harness/host-v0.14.0.py'); h=importlib.util.module_from_spec(sp); sp.loader.exec_module(h); h.CFG['floor']=0.18; M['host']=h
+            sp=importlib.util.spec_from_file_location('pin0host',D+'/harness/host-v0.15.0.py'); h=importlib.util.module_from_spec(sp); sp.loader.exec_module(h); h.CFG['floor']=0.18; M['host']=h
         M['state']='ready'; M['last']=time.time(); log('load_ready','-',f'{time.time()-t:.0f}s')
     except Exception as e:
         log('load_failed','-',type(e).__name__); unload('load_failed')
@@ -82,7 +86,7 @@ def ensure(ip):
 def watcher():
     while True:
         time.sleep(WATCH)
-        if M['state']=='ready':
+        if M['state']=='ready' and not ASMBUSY['on']:
             if comfy_busy(): unload('yield_to_comfyui')
             elif time.time()-M['last']>IDLE: unload('idle')
 # ---- sessions and rate limit
@@ -90,18 +94,41 @@ SESS={}; FAIL={}
 def locked(ip):
     now=time.time(); L=[t for t in FAIL.get(ip,[]) if now-t<WINDOW]; FAIL[ip]=L
     return len(L)>=FAILS
-HTML=b'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pin 0</title><link rel="stylesheet" href="/app.css"></head><body><main><h1>Pin 0</h1><div id="login"><form id="lf"><label for="p">Passphrase</label><input id="p" type="password" autocomplete="current-password" required><button>Sign in</button></form><p id="lm" role="status"></p></div><div id="chat" hidden><div id="log" aria-live="polite"></div><form id="cf"><label for="m">Message</label><input id="m" autocomplete="off" required><button>Send</button></form><p id="st" role="status"></p><button id="out" type="button">Sign out</button></div></main><script src="/app.js"></script></body></html>'''
-CSS=b'''body{font:16px/1.5 system-ui,sans-serif;background:#0B1015;color:#F3F7F9;margin:0}main{max-width:44rem;margin:0 auto;padding:1.5rem}h1{color:#2DD4E8}label{display:block;margin:.5rem 0 .25rem}input{width:100%;box-sizing:border-box;padding:.6rem;background:#fff;color:#000;border:1px solid #2DD4E8}button{margin-top:.6rem;padding:.6rem 1rem;background:#F5A524;color:#0B1015;border:0;font-weight:600;cursor:pointer}#log div{margin:.6rem 0;padding:.5rem .7rem;white-space:pre-wrap;border-left:3px solid #2DD4E8}#log .u{border-color:#F5A524}#st,#lm{color:#F5A524}'''
+HTML=b'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pin 0</title><link rel="stylesheet" href="/app.css"></head><body><main><h1>Pin 0</h1><div id="login"><form id="lf"><label for="p">Passphrase</label><input id="p" type="password" autocomplete="current-password" required><button>Sign in</button></form><p id="lm" role="status"></p></div><div id="chat" hidden><div id="log" aria-live="polite"></div><form id="cf"><label for="m">Message</label><input id="m" autocomplete="off" required><button>Send</button></form><p id="st" role="status"></p><button id="out" type="button">Sign out</button>
+<section id="asm" aria-labelledby="asmh"><h2 id="asmh">Assemble</h2><p id="asst" role="status"></p>
+<label for="af">Six chamber packs (.pack.json)</label><input id="af" type="file" accept=".json,application/json" multiple><button id="ac" type="button">Check</button>
+<table id="at" hidden><thead><tr><th>Slot</th><th>Title</th><th>Risk</th><th>Kind</th><th>Stale</th><th>Fresh until</th><th>Caution</th><th>Check</th></tr></thead><tbody id="atb"></tbody></table>
+<ul id="ae"></ul>
+<label for="an">Set name</label><input id="an" autocomplete="off" pattern="[a-z0-9][a-z0-9-]{0,39}" placeholder="lowercase-and-dashes">
+<label for="ap">Passphrase (asked again for every change)</label><input id="ap" type="password" autocomplete="current-password">
+<div class="row"><button id="ai" type="button">Install</button><button id="as" type="button">Self-test</button><button id="aw" type="button">Switch</button><button id="ar" type="button">Roll back</button></div>
+<pre id="ao"></pre></section></div></main><script src="/app.js"></script></body></html>'''
+CSS=b'''body{font:16px/1.5 system-ui,sans-serif;background:#0B1015;color:#F3F7F9;margin:0}main{max-width:44rem;margin:0 auto;padding:1.5rem}h1{color:#2DD4E8}label{display:block;margin:.5rem 0 .25rem}input{width:100%;box-sizing:border-box;padding:.6rem;background:#fff;color:#000;border:1px solid #2DD4E8}button{margin-top:.6rem;padding:.6rem 1rem;background:#F5A524;color:#0B1015;border:0;font-weight:600;cursor:pointer}#log div{margin:.6rem 0;padding:.5rem .7rem;white-space:pre-wrap;border-left:3px solid #2DD4E8}#log .u{border-color:#F5A524}#st,#lm{color:#F5A524}#asm{margin-top:2rem;border-top:1px solid #2B3A48;padding-top:1rem}table{border-collapse:collapse;width:100%;margin:.75rem 0;font-size:.9rem}th,td{border:1px solid #2B3A48;padding:.3rem .4rem;text-align:left}.flag{font-weight:700;text-decoration:underline}.row{display:flex;flex-wrap:wrap;gap:.5rem;margin:.75rem 0}pre{white-space:pre-wrap;background:#0F161D;padding:.6rem;max-height:20rem;overflow:auto}'''
 JS=b'''const $=i=>document.getElementById(i);const add=(c,t)=>{const d=document.createElement('div');d.className=c;d.textContent=t;$('log').appendChild(d);d.scrollIntoView()};
 async function api(path,body){const r=await fetch(path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,credentials:'same-origin'});let j={};try{j=await r.json()}catch(e){}return{s:r.status,j}}
 function show(on){$('login').hidden=on;$('chat').hidden=!on}
-$('lf').onsubmit=async e=>{e.preventDefault();const r=await api('/api/login',{p:$('p').value});$('p').value='';if(r.s===200){show(true);$('lm').textContent=''}else $('lm').textContent=r.s===429?'Too many tries. Wait ten minutes.':'Sign in failed.'};
+$('lf').onsubmit=async e=>{e.preventDefault();const r=await api('/api/login',{p:$('p').value});$('p').value='';if(r.s===200){show(true);$('lm').textContent='';asmState()}else $('lm').textContent=r.s===429?'Too many tries. Wait ten minutes.':'Sign in failed.'};
 $('out').onclick=async()=>{await api('/api/logout',{});location.reload()};
 $('cf').onsubmit=async e=>{e.preventDefault();const m=$('m').value;$('m').value='';add('u',m);let tries=0;while(true){const r=await api('/api/chat',{m});if(r.s===401){location.reload();return}
 if(r.j.status==='ready'){add('a',r.j.out);$('st').textContent='';return}
 if(r.j.status==='busy'){$('st').textContent='GPU busy, try again soon.';return}
+if(r.j.status==='assembling'){$('st').textContent='Assemble self-test is running. Try again in a few minutes.';return}
 $('st').textContent='Loading the models, about 20 seconds...';if(++tries>40){$('st').textContent='Still loading. Try again shortly.';return}await new Promise(z=>setTimeout(z,3000))}};
-api('/api/me').then(r=>{if(r.s===200)show(true)});'''
+let PK=null;const say=t=>{$('ao').textContent=t||''};
+async function asmState(){const r=await api('/api/assemble/state',{});if(r.s!==200)return;const j=r.j;$('asst').textContent='Active set: '+j.active+'. Roll back goes to: '+(j.rollback_to||'nothing yet')+'. Installed: '+(j.sets.join(', ')||'none')+'.'}
+function cell(tr,t,cls){const td=document.createElement('td');td.textContent=t;if(cls)td.className=cls;tr.appendChild(td)}
+$('ac').onclick=async()=>{const fs=[...$('af').files];if(fs.length!==6){say('Pick exactly six .pack.json files.');return}
+PK=await Promise.all(fs.map(f=>f.text()));const r=await api('/api/assemble/check',{packs:PK});$('ae').textContent='';$('atb').textContent='';
+if(r.s!==200){say(r.j.error||'Check failed.');return}
+for(const x of r.j.table){const tr=document.createElement('tr');cell(tr,x.slot);cell(tr,x.title);cell(tr,(x.risk==='HIGH'?'\u25B2 ':'\u25CF ')+x.risk);cell(tr,x.answer_kind);cell(tr,x.stale_policy);cell(tr,x.fresh_until);cell(tr,x.caution?'yes':'no');cell(tr,x.flag?'\u25A0 CHECK: security-like but LOW or create':'ok',x.flag?'flag':'');$('atb').appendChild(tr)}
+$('at').hidden=false;for(const e of r.j.errors){const li=document.createElement('li');li.textContent=e;$('ae').appendChild(li)}
+say(r.j.ok?'Check passed. Read the table, then Install.':'Check failed. Fix the listed problems.')};
+async function act(op,body){say('Working...');const r=await api('/api/assemble/'+op,Object.assign({p:$('ap').value,name:$('an').value},body||{}));$('ap').value='';
+if(r.s===401){location.reload();return}say(r.j.error||r.j.msg||r.j.out||('Status '+r.s));asmState()}
+$('ai').onclick=()=>{if(!PK){say('Check the packs first.');return}act('install',{packs:PK})};
+$('as').onclick=()=>{say('Self-test running. Chat is paused until it finishes (up to five minutes).');act('selftest')};
+$('aw').onclick=()=>act('switch');$('ar').onclick=()=>act('rollback');
+api('/api/me').then(r=>{if(r.s===200){show(true);asmState()}});'''
 class H(BaseHTTPRequestHandler):
     server_version='pin0'; sys_version=''; timeout=15
     def log_message(self,*a): pass
@@ -121,10 +148,10 @@ class H(BaseHTTPRequestHandler):
         s=SESS.get(self.sid()); 
         if s and time.time()<s['exp'] and s.get('pm')==pmtime() and pmtime()!=0: return s   # a changed pass.hash logs everyone out
         return None
-    def body(self):
+    def body(self,maxn=4096):
         n=int(self.headers.get('Content-Length') or 0)
-        if n>4096: return None
-        try: return json.loads(self.rfile.read(n) or b'{}')
+        if n>maxn: return None
+        try: return json.loads((self.rfile.read(n) or b'{}').decode('utf-8'))   # strict UTF-8 (D2)
         except Exception: return None
     def gate_ip(self):
         if self.ip() not in ALLOW:
@@ -142,8 +169,8 @@ class H(BaseHTTPRequestHandler):
         if not self.gate_ip(): return
         p=self.path.split('?')[0]; ip=self.ip()
         if self.headers.get('Origin')!='https://'+str(self.headers.get('Host')): log('bad_origin',ip); return self.send(403,b'{}')
-        b=self.body()
-        if b is None: return self.send(400,b'{}')
+        b=self.body(ASM_BODY if p.startswith('/api/assemble/') else 4096)
+        if b is None or not isinstance(b,dict): return self.send(400,b'{}')
         if p=='/api/login':
             if pmtime()==0: log('login_refused_not_setup',ip); return self.send(503,b'{"error":"not set up"}')
             if locked(ip): log('login_locked',ip); return self.send(429,b'{}')
@@ -154,7 +181,9 @@ class H(BaseHTTPRequestHandler):
         s=self.sess()
         if not s: return self.send(401,b'{}')
         if p=='/api/logout': SESS.pop(self.sid(),None); return self.send(200,b'{}')
+        if p.startswith('/api/assemble/'): return self.assemble(p[14:],b,ip)
         if p=='/api/chat':
+            if ASMBUSY['on']: return self.send(200,b'{"status":"assembling"}')
             m=str(b.get('m',''))[:2000]
             st=ensure(ip)
             if st!='ready': return self.send(200,json.dumps({'status':st}).encode())
@@ -166,6 +195,60 @@ class H(BaseHTTPRequestHandler):
             import re as _re; k=_re.match(r'(Chamber \d\d|No chamber|Already on|Unmounting|Out of capacity)',out); log('chat',ip,f'len={len(m)} route={k.group(1) if k else "other"}')
             return self.send(200,json.dumps({'status':'ready','out':out}).encode())
         self.send(404,b'{}')
+    def jsend(self,code,o): return self.send(code,json.dumps(o).encode())
+    def passok(self,b,ip):
+        if locked(ip): log('asm_locked',ip); self.jsend(429,{'error':'Too many tries. Wait fifteen minutes.'}); return False
+        if check_pass(str(b.get('p',''))): return True
+        FAIL.setdefault(ip,[]).append(time.time()); log('asm_pass_fail',ip); time.sleep(1); self.jsend(403,{'error':'Wrong passphrase.'}); return False
+    def assemble(self,op,b,ip):
+        if op=='state':
+            a,pv=ASM.active_names(); return self.jsend(200,{'active':a,'rollback_to':pv,'sets':ASM.list_sets(),'busy':ASMBUSY['on']})
+        if op in('check','install'):
+            raw=b.get('packs')
+            if not isinstance(raw,list) or not 1<=len(raw)<=6 or not all(isinstance(x,str) and len(x)<=256*1024 for x in raw):
+                return self.jsend(400,{'error':'Pick six .pack.json files (256 KB each at most).'})
+            packs=[]
+            for i,x in enumerate(raw):
+                try: packs.append(('file %d'%(i+1),ASM.sanitize_pack(json.loads(x))))
+                except Exception: return self.jsend(400,{'error':'File %d is not valid JSON.'%(i+1)})
+            if not all(isinstance(q,dict) for _,q in packs): return self.jsend(400,{'error':'Each file must hold one pack.'})
+            errs=ASM.check_list(packs)
+            if op=='check':
+                log('asm_check',ip,'ok' if not errs else 'errors=%d'%len(errs)); return self.jsend(200,{'ok':not errs,'errors':errs[:20],'table':ASM.summary(packs)})
+            if errs: return self.jsend(400,{'error':'The packs did not pass the check.'})
+            if not self.passok(b,ip): return
+            name=str(b.get('name',''))
+            with ASMLOCK:
+                try: ASM.install_packs(packs,name)
+                except ASM.Refused as e: log('asm_install',ip,'refused'); return self.jsend(400,{'error':str(e)})
+            log('asm_install',ip,name); return self.jsend(200,{'msg':'Installed %s. Next: self-test.'%name})
+        if op not in('selftest','switch','rollback'): return self.send(404,b'{}')
+        if not self.passok(b,ip): return
+        name=str(b.get('name',''))
+        if op!='rollback' and (not ASM.NAME_RE.match(name) or name in ASM.RESERVED): return self.jsend(400,{'error':'Bad set name.'})
+        if not ASMLOCK.acquire(blocking=False): return self.jsend(409,{'error':'Assemble is already running.'})
+        try:
+            if op=='selftest':
+                st=ensure(ip)
+                if st!='ready': return self.jsend(200,{'status':st,'msg':'Loading the models first. Press Self-test again in a moment.' if st=='loading' else 'GPU busy, try again soon.'})
+                with LOCK2: ASMBUSY['on']=True   # waits for a chat turn in flight; new chat is refused until done
+                try:
+                    env={'PATH':os.environ.get('PATH','/usr/bin:/bin'),'HOME':os.environ.get('HOME','/'),'LANG':'C.UTF-8','PIN0_DIR':D}   # built explicitly; PIN0_REGISTRY is set only inside the child
+                    cmd=[sys.executable,D+'/scripts/assemble.py','selftest',name,'--reuse']
+                    if os.path.exists('/usr/bin/nice'): cmd=['/usr/bin/nice','-n','10']+cmd
+                    try: r=subprocess.run(cmd,env=env,cwd=D,capture_output=True,timeout=ASM_SECS,stdin=subprocess.DEVNULL); out=(r.stdout+r.stderr).decode('utf-8','replace'); code=r.returncode
+                    except subprocess.TimeoutExpired: out='Self-test timed out.'; code=124
+                finally:
+                    ASMBUSY['on']=False; M['last']=time.time()
+                log('asm_selftest',ip,'%s rc=%d'%(name,code)); return self.jsend(200,{'pass':code==0,'out':out[-4000:]})
+            try: msg=ASM.do_switch(name) if op=='switch' else ASM.do_rollback()
+            except ASM.Refused as e: log('asm_'+op,ip,'refused'); return self.jsend(400,{'error':str(e)})
+            unload('assemble_'+op); M['host']=None
+            for x in SESS.values(): x['state']={}   # mounted chambers belonged to the old set
+            log('asm_'+op,ip,name or '-'); a,pv=ASM.active_names()
+            return self.jsend(200,{'msg':'Done. Active set: %s. The next message loads it.'%a,'active':a,'rollback_to':pv})
+        finally:
+            ASMLOCK.release()
 LOCK2=threading.Lock()
 if __name__=='__main__':
     if len(sys.argv)>1 and sys.argv[1]=='set-passphrase':

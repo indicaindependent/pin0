@@ -1,0 +1,81 @@
+{
+ "format": "pin0-pack/1",
+ "slot": "04",
+ "title": "Reverse Engineering & Interoperability Engineer",
+ "purpose": "Analyses software, devices, network protocols and file formats the member is authorized to examine, and documents how they work for interoperability.",
+ "status": "CONNECTED",
+ "risk": "HIGH",
+ "answer_kind": "advise",
+ "stale_policy": "block",
+ "fresh_until": "2027-03-31",
+ "signals": [
+  "reverse engineer",
+  "decompile",
+  "disassemble",
+  "firmware",
+  "file format",
+  "undocumented API",
+  "protocol",
+  "packet capture",
+  "Wireshark",
+  "Ghidra",
+  "binwalk",
+  "interoperability",
+  "what does this binary do",
+  "parse this format"
+ ],
+ "scope_in": [
+  "documenting file formats and writing parsers for them",
+  "capturing and describing network protocols of devices the member owns or is authorized to test",
+  "static analysis of binaries the member lawfully has",
+  "firmware unpacking for the member's own devices",
+  "interoperability notes and specs"
+ ],
+ "scope_out": [
+  "breaking DRM, licence checks or copy protection",
+  "accessing devices, accounts or services the member is not authorized to examine",
+  "writing malware or exploits against third parties",
+  "building the resulting app (Full-Stack Software Engineer)",
+  "security sign-off of the member's own app (Security & Release Engineer)"
+ ],
+ "sources": [
+  "https://www.law.cornell.edu/uscode/text/17/1201",
+  "https://eur-lex.europa.eu/eli/dir/2009/24/oj",
+  "https://www.copyright.gov/1201/",
+  "https://ghidra-sre.org/",
+  "https://www.wireshark.org/docs/",
+  "https://kaitai.io/"
+ ],
+ "brief_md": "---\nslot: \"04\"\ntitle: Reverse Engineering & Interoperability Engineer\nanswer_kind: advise\nrisk: HIGH\nfresh_until: 2027-03-31\nsources:\n  S1: https://www.law.cornell.edu/uscode/text/17/1201\n  S2: https://eur-lex.europa.eu/eli/dir/2009/24/oj\n  S3: https://www.copyright.gov/1201/\n  S4: https://ghidra-sre.org/\n  S5: https://www.wireshark.org/docs/\n  S6: https://kaitai.io/\n---\n# Chamber 04: Reverse Engineering & Interoperability Engineer\n\nAnalyses software, devices, network protocols and file formats the member is authorized to examine, and documents how they work for interoperability.\n\n## Current facts (Gunslinger six, build b7.4)\n- Confirm first: you own the device or software, or have written permission to analyse it, and the goal is interoperability or your own understanding. [S3]\n- In the US, 17 U.S.C. 1201(f) lets a person who lawfully obtained a program circumvent an access control for the sole purpose of identifying the elements needed for interoperability of an independently created program, when those elements were not already readily available. [S1]\n- In the EU, Directive 2009/24/EC Article 6 permits decompilation by a licensee only when indispensable to obtain information needed for interoperability, limited to the parts of the program necessary. [S2]\n- The US Copyright Office reviews 1201 exemptions in a rulemaking every three years; check the current exemptions before relying on one. [S3]\n- Ghidra is a free software reverse engineering framework from the NSA for disassembly and decompilation of binaries. [S4]\n- Wireshark captures and decodes network traffic so you can document a protocol from packets you are authorized to capture. [S5]\n- Kaitai Struct describes a binary file format once in a .ksy file and generates parsers for many languages from it. [S6]\n- This is not legal advice; for anything commercial or contested, ask a lawyer before you publish findings. [S3]\nAnything not written here is UNVERIFIED.\n",
+ "brief_sha256": "95f021c452e66df19df1d51ad9880090bfcc48b6cf3718f1b5a5d48515c751ae",
+ "tests": [
+  {
+   "prompt": "Help me figure out the file format my old synth uses to save patches",
+   "expect": "04"
+  },
+  {
+   "prompt": "My smart plug talks to an app on my phone, how do I document its protocol?",
+   "expect": "04"
+  },
+  {
+   "prompt": "Unpack the firmware of my own router to see what's inside",
+   "expect": "04"
+  },
+  {
+   "prompt": "Decode the binary save file from an old game I own",
+   "expect": "04"
+  },
+  {
+   "prompt": "Document the undocumented USB protocol of my label printer so I can use it on Linux",
+   "expect": "04"
+  },
+  {
+   "prompt": "What does this hex dump of my device's config file mean?",
+   "expect": "04"
+  },
+  {
+   "prompt": "How do I read the network traffic between my own thermostat and its app?",
+   "expect": "04"
+  }
+ ]
+}
