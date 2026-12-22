@@ -1,5 +1,9 @@
 # Pin 0
 
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/pin0-banner-dark.svg"><img src="docs/assets/pin0-banner-light.svg" alt="Pin 0: a private AI assistant and app builder on your own machine" width="1280"></picture>
+
+[Latest release](https://github.com/indicaindependent/pin0/releases/latest) . [Windows client](docs/WINDOWS-CLIENT.md) . [Install](docs/INSTALL.md) . [Front door](docs/FRONT-DOOR.md) . [Build](docs/BUILD.md) . [Known limits](docs/KNOWN-LIMITS.md)
+
 A private, local AI assistant with **six expert chambers**, one front door, and a safety hand that holds risky requests. It runs on your own Linux box with one NVIDIA GPU, with no cloud and no API keys.
 
 You type a message into a small web page. Pin 0 reads the clock, decides which chamber should answer (or none), and holds anything that asks to delete, overwrite, publish, spend or change access. Fact chambers quote their sourced briefs line by line instead of making things up. Creative chambers write.
@@ -35,7 +39,13 @@ Details and the pack format: [docs/CHAMBER-PACKS.md](docs/CHAMBER-PACKS.md).
 
 ## Build an app
 
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/pin0-three-steps-dark.svg"><img src="docs/assets/pin0-three-steps-light.svg" alt="Build an app in three steps: 1 Describe it, 2 Build it, 3 Publish" width="1280"></picture>
+
 Pin 0 now ships its Build add-on: make, build and publish small web apps on your own machine from the Pin 0 page, with one sign-in and a confirm on every step. Ask in chat ("build me a simple pong game") and Pin 0 hands it to Build. Optional front door: one secure entrance with home-network names for Pin 0 and your apps. See [docs/BUILD.md](docs/BUILD.md) and [docs/FRONT-DOOR.md](docs/FRONT-DOOR.md).
+
+## How it fits together
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/pin0-how-it-fits-dark.svg"><img src="docs/assets/pin0-how-it-fits-light.svg" alt="Your Windows PC connects once with Pin 0 Connect, then reaches the Pin 0 machine through one front door that serves the Pin 0 page, Build and your apps" width="1280"></picture>
 
 ## What you need
 
@@ -56,8 +66,18 @@ bash scripts/start.sh          # serves https://127.0.0.1:8480
 
 Full steps: [docs/INSTALL.md](docs/INSTALL.md) and [docs/RUN.md](docs/RUN.md).
 
+## Connect your Windows PC
+
+Pin 0 runs on one Linux machine. Each Windows 10 or 11 PC you allow connects to it once, with **Pin 0 Connect**:
+
+1. Download `Pin0-Connect-1.5.3.msi` from the [latest release](https://github.com/indicaindependent/pin0/releases/latest) and install it.
+2. Start menu > **Pin 0** > **Connect this PC to Pin 0**. Type the Pin 0 machine's address and the first 8 characters of the fingerprint `install.sh` printed there.
+
+That's it: Pin 0 opens at `https://pin0.home.arpa` with a padlock, and every app you publish opens at `https://<name>.apps.home.arpa`. No hosts file, no certificate wizard. Details and undo: [docs/WINDOWS-CLIENT.md](docs/WINDOWS-CLIENT.md).
+
 ## Docs
 
+- [WINDOWS CLIENT](docs/WINDOWS-CLIENT.md): Pin 0 Connect, the one-time installer for each Windows PC
 - [INSTALL](docs/INSTALL.md): build, models, first run
 - [RUN](docs/RUN.md): start, stop, settings, reaching it from another computer on your network
 - [BUILD](docs/BUILD.md): the Build add-on, its two accounts and the one sudo rule

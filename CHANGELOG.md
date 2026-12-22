@@ -1,5 +1,9 @@
 # Changelog
 
+
+## Pin 0 Connect for Windows (with 1.5.3)
+- New Windows client installer, `Pin0-Connect-1.5.3.msi`: connects a Windows 10/11 PC to Pin 0 in one step from the Start menu. It fetches and checks the install's root (it must be a name-constrained Pin 0 root), asks for 8 characters of the fingerprint shown on the Pin 0 machine, trusts it, adds the home.arpa lookup rule and sets Firefox. A Disconnect entry undoes it. Built on Linux with wixl (`windows/build-msi.py`); tests in `windows/test_client.py`.
+- README and docs: banner, how-it-fits diagram, three-steps diagram (dark and light), and docs/WINDOWS-CLIENT.md.
 ## v1.5.3
 - **My Apps opens your apps.** Each app's name, its address and an **Open in new tab** button all open the app in a new tab. A published app was wrongly shown as "not published" because the list looked for the wrong field; it now reads Build's real published state. An app that is not running says so and points to Build to start it.
 - **Build's Open button shows again.** The same wrong field hid the Open button for published apps on the Build page (served by the page, so no Dogans reinstall is needed).
