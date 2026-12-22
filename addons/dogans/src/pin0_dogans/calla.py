@@ -1,5 +1,5 @@
 """Calla: real projects in the sandbox. Create, write, install, build, publish locally, stop."""
-import ipaddress, json, os, signal, socket, struct, subprocess, sys, time, urllib.request
+import ipaddress, json, re, os, signal, socket, struct, subprocess, sys, time, urllib.request
 
 def listen_addrs(port):
     """Addresses with a LISTEN socket on this port, read from /proc/net/tcp and tcp6."""
@@ -39,6 +39,8 @@ TEMPLATES = {
     },
 }
 MAX_FILE = 512 * 1024
+
+ROUTE_NAME = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?")   # what the front door accepts; other names are skipped, never break all routes
 
 class Calla:
     def __init__(self, sb, conf):
@@ -136,9 +138,24 @@ class Calla:
         if r.returncode != 0: raise Refused("runner refused: %s" % r.stderr.strip()[-200:])
         return r.stdout.strip()
 
+    def frontdoor_lines(self, name):
+        """With Pin 0's front door installed, the app's address and the one hosts line the user's PC needs.
+        Reads only the public values (bind address) from the front door's config; empty when there is none."""
+        if not self.conf.get("routes_file"):
+            return ""
+        try:
+            with open(self.conf.get("frontdoor_conf") or "/etc/pin0/frontdoor.json") as f:
+                bind = json.load(f).get("bind", "")
+        except (OSError, ValueError):
+            return ""
+        if not re.fullmatch(r"(\d{1,3}\.){3}\d{1,3}", bind or "") or not re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?", name):
+            return ""
+        host = "%s.apps.home.arpa" % name
+        return "\nOpen: https://%s\nHosts line: %s  %s" % (host, bind, host)
+
     def publish(self, name, ticket=None):
         if self._live(name):
-            return "already live at " + self._live(name)
+            return "already live at " + self._live(name) + self.frontdoor_lines(name)
         p = self.sb.project(name)
         m = self._meta(name)
         port = m.get("port") or self._port(name)
@@ -171,14 +188,14 @@ class Calla:
             self.stop(name, ticket)
             raise Refused("stopped: the app listened on %s, not %s" % (", ".join(wrong), bind))
         self.sb.log(ticket=ticket, action="publish", project=name, bind=bind, port=port, pid=proc.pid)
-        return "live at http://%s:%s (pid %s)" % (bind, port, proc.pid)
+        return "live at http://%s:%s (pid %s)" % (bind, port, proc.pid) + self.frontdoor_lines(name)
 
     def _write_routes(self):
         """Front door: {name: port} for every live app, written atomically. A root unit validates it; dogan never runs Caddy."""
         f = self.conf.get("routes_file")
         if not f: return
         pr = self.sb.root / "projects"
-        live = {q.name: self._meta(q.name).get("port") for q in sorted(pr.iterdir()) if q.is_dir() and self._live(q.name)} if pr.exists() else {}
+        live = {q.name: self._meta(q.name).get("port") for q in sorted(pr.iterdir()) if q.is_dir() and ROUTE_NAME.fullmatch(q.name) and self._live(q.name)} if pr.exists() else {}
         tmp = f + ".tmp"
         with open(tmp, "w") as fh: json.dump(live, fh)
         os.chmod(tmp, 0o644); os.replace(tmp, f)

@@ -8,7 +8,7 @@ DEFAULTS = {
     "tls_cert": None, "tls_key": None,
     "model_url": "http://127.0.0.1:8080/v1/chat/completions",
     "publish_bind": "127.0.0.1", "publish_ports": [8490, 8499],
-    "handoff_key": None, "routes_file": None, "run_as": None, "runner": "/usr/local/libexec/pin0-run",
+    "handoff_key": None, "routes_file": None, "run_as": None, "frontdoor_conf": "/etc/pin0/frontdoor.json", "runner": "/usr/local/libexec/pin0-run",
     "ticket_ttl_s": 600, "cmd_timeout_s": 900,
 }
 

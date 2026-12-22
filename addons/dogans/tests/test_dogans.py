@@ -212,5 +212,22 @@ class TestF1b(Base):
         self.assertTrue(writes and all(cmd[:6] == ["sudo", "-n", "-u", "dogan-run", "/usr/local/libexec/pin0-run", "write"] for cmd in writes))
         self.assertTrue(any(cmd[6].endswith("src/a.js") for cmd in writes))
 
+class TestP1(Base):
+    def test_frontdoor_lines(self):
+        fd = Path(T) / "frontdoor.json"; fd.write_text('{"bind": "192.0.2.10", "allow": "192.0.2.20"}')
+        c = Calla(self.sb, dict(self.conf, routes_file=str(Path(T) / "r.json"), frontdoor_conf=str(fd)))
+        self.assertEqual(c.frontdoor_lines("pong"), "\nOpen: https://pong.apps.home.arpa\nHosts line: 192.0.2.10  pong.apps.home.arpa")
+        self.assertEqual(c.frontdoor_lines("Bad_Name"), "")
+        self.assertEqual(Calla(self.sb, self.conf).frontdoor_lines("pong"), "")   # no front door, no lines
+        fd.write_text('{"bind": "not an address"}'); self.assertEqual(c.frontdoor_lines("pong"), "")
+    def test_routes_skip_names_the_front_door_refuses(self):
+        import unittest.mock as um
+        rf = Path(T) / "r2.json"; c = Calla(self.sb, dict(self.conf, routes_file=str(rf)))
+        for n in ("good", "bad-"): (self.sb.root / "projects" / n).mkdir(parents=True, exist_ok=True); c._save_meta(n, {"pid": 1, "port": 8500 if n == "good" else 8501})
+        with um.patch.object(Calla, "_live", return_value="x"): c._write_routes()
+        self.assertEqual(json.loads(rf.read_text()), {"good": 8500})
+    def test_copy_button_in_page(self):
+        self.assertIn("Copy hosts line", web.JS if isinstance(web.JS, str) else web.JS.decode())
+
 if __name__ == "__main__":
     unittest.main()

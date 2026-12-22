@@ -32,3 +32,4 @@ Tested on one machine (RTX 5070 12 GB). Smaller cards will not fit gpt-oss-20b w
 2. Route out-of-scope questions inside a chamber's field to that chamber's "no verified guidance" answer instead of NONE.
 3. A systemd user unit for start-on-boot.
 4. A test that install.sh catches a corrupt model download (the mismatch path is written but untested).
+- Front door: publishing or stopping an app restarts Caddy (its admin API is off by design). A restart drops open connections for about a second, so pages behind the front door can blip briefly.

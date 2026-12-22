@@ -15,7 +15,7 @@ One secure entrance for Pin 0, its Build panel and the apps you publish, on your
 sudo scripts/frontdoor/install.sh --bind <THIS-MACHINE-LAN-IP> --allow <YOUR-PC-IP> --routes <DOGAN-SANDBOX>/routes.json
 ```
 
-It installs Caddy from Caddy's official apt repository (Debian or Ubuntu with systemd), writes the config, the Build handoff key and a small root-owned unit that turns published apps into routes, opens port 443 to your PC only (ufw), and prints the root certificate's SHA-256 fingerprint plus the two restart lines for Pin 0 and Calla. The `dogan` account never gets sudo: it only writes a list of published apps, which the root unit checks (name `a-z 0-9 -`, 1-40 characters, ports 8500-8509, at most 10) before it reloads Caddy.
+It installs Caddy from Caddy's official apt repository (Debian or Ubuntu with systemd), writes the config, the Build handoff key and a small root-owned unit that turns published apps into routes, opens port 443 to your PC only (ufw), and prints the root certificate's SHA-256 fingerprint plus the two restart lines for Pin 0 and Calla. The `dogan` account never gets sudo: it only writes a list of published apps, which the root unit checks (name `a-z 0-9 -`, 1-40 characters, ports 8500-8509, at most 10) before it restarts Caddy (its admin API is off, so there is no live reload).
 
 **Undo, one line:** `sudo scripts/frontdoor/uninstall.sh`, then start Pin 0 and Calla the old way.
 
@@ -25,7 +25,7 @@ It installs Caddy from Caddy's official apt repository (Debian or Ubuntu with sy
    ```
    <PIN0-MACHINE-LAN-IP>  pin0.home.arpa
    ```
-   For each app you publish, add one more line, for example `<PIN0-MACHINE-LAN-IP>  pong.apps.home.arpa` (Build shows the exact line). The hosts file is used instead of router DNS because it works the same on every router.
+   For each app you publish, add one more line, for example `<PIN0-MACHINE-LAN-IP>  pong.apps.home.arpa` (after you publish, Build shows the exact line). The hosts file is used instead of router DNS because it works the same on every router.
 2. **Trust the front door's certificate.** Open `https://pin0.home.arpa/frontdoor-root.crt` and accept the one-time warning to download it. Check that its SHA-256 fingerprint matches the one the installer printed. Then, in PowerShell **as administrator**:
    ```
    certutil -addstore -f Root "$env:USERPROFILE\Downloads\frontdoor-root.crt"
