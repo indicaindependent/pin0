@@ -24,7 +24,8 @@ It installs Caddy from Caddy's official apt repository (Debian or Ubuntu with sy
 No hosts file and no certificate wizard. On the PC (it must be one of the `--allow` addresses):
 
 1. Open `http://<PIN0-MACHINE-LAN-IP>/` (the address you gave `--bind`). It shows **Connect this PC** and the root fingerprint.
-2. Download **Connect-Pin0.ps1**, right-click it, choose **Run with PowerShell**, allow the administrator prompt. Check the fingerprint it shows against the one `install.sh` printed, type YES.
+2. Download **Connect-Pin0.ps1**. Before running it, check the file itself: in PowerShell run `Get-FileHash .\Connect-Pin0.ps1` and compare it with the **Connect-Pin0.ps1 SHA-256** that `install.sh` printed on the Pin 0 machine. This page is plain HTTP, so only the Pin 0 machine's own screen is a trustworthy reference; a script that has been tampered with could print the genuine fingerprint and still do anything as Administrator.
+3. Right-click it, choose **Run with PowerShell**, allow the administrator prompt, and type the first 8 characters of the root fingerprint `install.sh` printed. `-Yes` skips that question and is for scripted re-runs only; never use it for first contact.
 
 The script trusts Pin 0's own root (limited to home.arpa names, so it cannot vouch for any other site), sends only `*.home.arpa` lookups to the Pin 0 machine through one Windows NRPT rule, lets Firefox use the Windows certificate store, and opens https://pin0.home.arpa. Every app you publish then works at `https://<name>.apps.home.arpa` with no further step. It is safe to run again; `-Remove` undoes it. If the PC trusted the 1.3.0 front door's root, the script removes that one.
 

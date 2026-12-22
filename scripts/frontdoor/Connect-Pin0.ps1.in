@@ -34,8 +34,9 @@ function Remove-P0FirefoxPref([string]$Dir) { Remove-Item -LiteralPath (Join-Pat
 function Confirm-P0 {
   if ($Yes) { return }
   Write-Host "Pin 0 root certificate SHA-256: $Pin0RootSha256"
-  Write-Host 'It must match the fingerprint install.sh printed on the Pin 0 machine.'
-  if ((Read-Host 'Type YES if it matches') -ne 'YES') { throw 'Stopped. Nothing was changed.' }
+  Write-Host 'Look at the fingerprint install.sh printed ON THE PIN 0 MACHINE (not this window).'
+  $t = (Read-Host 'Type the first 8 characters of that fingerprint (colons optional)') -replace '[^0-9A-Fa-f]', ''
+  if ($t.Length -lt 8 -or $t.Substring(0, 8).ToUpperInvariant() -ne ($Pin0RootSha256 -replace '[^0-9A-Fa-f]', '').Substring(0, 8).ToUpperInvariant()) { throw 'Stopped: that does not match. Nothing was changed.' }
 }
 
 function Invoke-P0Connect {

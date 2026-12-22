@@ -49,6 +49,9 @@ OURSHA1="$(openssl x509 -in /etc/pin0/ca/root.crt -noout -fingerprint -sha1 | cu
 OLDROOT="$(find /var/lib/caddy -path '*authorities/local/root.crt' 2>/dev/null | head -1)"
 [ -n "$OLDROOT" ] && RETIRE="$(openssl x509 -in "$OLDROOT" -noout -fingerprint -sha1 | cut -d= -f2 | tr -d ':')"
 [ "$RETIRE" = "$OURSHA1" ] && RETIRE=""
+# Leaf certificates Caddy stored earlier (under 1.3.0's CA, or after a rollback and re-install) would keep being
+# served, so every install clears Caddy's stored local leaf certs; Caddy re-issues them from the Pin 0 CA on restart.
+find /var/lib/caddy -type d -path '*/certificates/local' -prune -exec rm -rf {} + 2>/dev/null || true
 install -d -m 0755 /etc/caddy/pub; install -m 0644 /etc/pin0/ca/root.crt /etc/caddy/pub/frontdoor-root.crt
 python3 "$HERE/render-connect.py" /etc/pin0/ca/root.crt "$BIND" /etc/caddy/pub/connect "$RETIRE" >/dev/null; chmod -R a+rX /etc/caddy/pub
 
@@ -108,7 +111,10 @@ systemctl enable pin0-dns.service >/dev/null 2>&1; systemctl restart pin0-dns.se
 systemctl enable --now pin0-routes.path
 
 
-if command -v ufw >/dev/null; then for a in "${ALLOWS[@]}"; do
+if command -v ufw >/dev/null; then
+  # drop every earlier pin0-frontdoor rule first, so a removed --allow address loses access (highest number first)
+  for n in $(ufw status numbered | grep 'pin0-frontdoor' | sed -n 's/^\[ *\([0-9]*\)\].*/\1/p' | sort -rn); do ufw --force delete "$n" >/dev/null; done
+  for a in "${ALLOWS[@]}"; do
   ufw allow from "$a" to "$BIND" port 443 proto tcp comment pin0-frontdoor
   ufw allow from "$a" to "$BIND" port 80 proto tcp comment pin0-frontdoor
   ufw allow from "$a" to "$BIND" port 53 proto udp comment pin0-frontdoor
@@ -118,8 +124,10 @@ done; fi
 cat <<EOF
 
 Front door installed.
-Pin 0 root certificate SHA-256 (home.arpa names only). Connect-Pin0 shows it; it must match:
+Pin 0 root certificate SHA-256 (home.arpa names only). Connect-Pin0 asks for its first 8 characters:
   $FP
+Connect-Pin0.ps1 SHA-256. Before running it on a PC, run  Get-FileHash .\Connect-Pin0.ps1  there and check it matches:
+  $(sha256sum /etc/caddy/pub/connect/Connect-Pin0.ps1 | cut -d' ' -f1 | tr a-f A-F)
 
 Next, restart the two services on loopback:
   Pin 0 page (as $PAGEUSER):  PIN0_BIND=127.0.0.1 PIN0_PLAIN=1 PIN0_ALLOW=127.0.0.1 PIN0_HANDOFF_KEY=/etc/pin0/handoff.key python3 web/server.py

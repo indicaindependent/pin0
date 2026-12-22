@@ -46,7 +46,7 @@ case "$(python3 "$HERE/dnsq.py" "$B4" 53 pong.apps.home.arpa 2>&1)" in "rcode=0 
 r="$(python3 "$HERE/dnsq.py" "$B4" 53 example.com 2>&1 || true)"; case "$r" in *"rcode=5"*|*"rcode=2"*|*"rcode=3"*) p "DNS refuses names outside home.arpa ($r)";; *) f "DNS answered a name outside home.arpa: $r";; esac
 openssl x509 -in /etc/pin0/ca/root.crt -noout -ext nameConstraints 2>/dev/null | grep -q "DNS:home.arpa" && p "root CA is limited to home.arpa" || f "root CA has no home.arpa name constraint"
 [ "$(stat -c '%a %U' /etc/pin0/ca/root.key)" = "600 caddy" ] && p "root key is 0600 caddy" || f "root key is $(stat -c '%a %U' /etc/pin0/ca/root.key)"
-echo | openssl s_client -connect "$B4:443" -servername pin0.home.arpa -CAfile /etc/pin0/ca/root.crt -verify_return_error 2>/dev/null | grep -q "Verify return code: 0" && p "front door certificate chains to the Pin 0 root" || f "front door certificate does not chain to the Pin 0 root"
+echo | openssl s_client -connect "$B4:443" -servername pin0.home.arpa -CAfile /etc/pin0/ca/root.crt -verify_return_error 2>/dev/null | grep -q "Verify return code: 0" && p "front door certificate chains to the Pin 0 root" || f "front door certificate does not chain to the Pin 0 root (served issuer: $(echo | openssl s_client -connect "$B4:443" -servername pin0.home.arpa 2>/dev/null | openssl x509 -noout -issuer 2>/dev/null || echo none))"
 [ -s /etc/caddy/pub/connect/Connect-Pin0.ps1 ] && p "Connect-Pin0.ps1 is published" || f "Connect-Pin0.ps1 is missing"
 [ -d "$SBR/kit-cache" ] && p "kit cache installed" || f "kit cache missing (install.sh --kit-cache pin0-kit-cache-*.tgz)"
 echo "$ok passed, $bad failed"; [ "$bad" = 0 ]

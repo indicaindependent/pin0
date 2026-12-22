@@ -36,3 +36,6 @@ Tested on one machine (RTX 5070 12 GB). Smaller cards will not fit gpt-oss-20b w
 - Pin 0's intermediate certificate is valid for 5 years and the root for 10; renewing them is a re-run of `make-ca.sh` after deleting `/etc/pin0/ca`, and every PC then runs Connect-Pin0 again.
 - The kit cache holds Linux x64 (glibc) builds of esbuild and rollup. On another CPU or libc, Build falls back to a normal npm install, which needs the network.
 - connect-pin0.sh is best effort: on Linux, browsers with their own certificate store may need the root imported by hand, and the home.arpa lookup rule is printed, not applied.
+
+## Front door CA: Caddy holds the root key (1.4.0)
+Caddy is given both the Pin 0 root key and the intermediate key. It only needs the intermediate key to issue certificates, so a later release will try handing Caddy the root certificate without its key (root.key root-only). Until then, anyone who takes over the Caddy service could mint a new intermediate; the name constraint still limits any certificate it signs to home.arpa names.
