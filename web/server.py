@@ -109,6 +109,19 @@ def ensure(ip):
             log('busy_refused',ip,f'free={f}MiB need={MINFREE}'); return 'busy'
         M['state']='loading'; log('load_start',ip,f'free={f}MiB')
         threading.Thread(target=loader,daemon=True).start(); return 'loading'
+MODEL_SUBS=('/api/draft','/api/revise','/api/confirm')
+def model_up(ip,wait=240):
+    """Load the language model for Build if it is off (same path as a chat: free-VRAM check first). '' when ready, else why not."""
+    t=time.time()
+    while True:
+        st=ensure(ip)
+        if st=='ready': return ''
+        if st=='busy': return "Pin 0's model can't load right now: the GPU is busy (is ComfyUI running?). Try again when it's free."
+        if time.time()-t>wait: return "Pin 0's model is still loading; try again in a minute."
+        time.sleep(1)
+def keep_up(ev):
+    """While Calla works with the model, keep the idle timer fresh so the model is not unloaded mid-draft."""
+    while not ev.wait(30): M['last']=time.time()
 def watcher():
     while True:
         time.sleep(WATCH)
@@ -223,7 +236,16 @@ class H(BaseHTTPRequestHandler):
             if sub=='/api/confirm' and 'p' in b:   # one sign-in: re-check Pin 0's own passphrase, then tell Calla it was re-confirmed
                 if not self.passok(b,ip): return
                 b=dict(b); b.pop('p',None); b['reconfirmed']=True
-            st,body=calla_call('POST',sub,json.dumps(b).encode()); log('build',ip,f'{sub[5:]} {st}'); return self.send(st,body)
+            hold=None
+            if sub in MODEL_SUBS:   # 1.5.0: Draft and Change it need Pin 0's model: load it (wait) and keep it up meanwhile
+                why=model_up(ip) if sub!='/api/confirm' else ''   # Build only needs it for its one automatic fix: start loading, never wait or refuse
+                if sub=='/api/confirm': ensure(ip)
+                if why: return self.send(503,json.dumps({'error':why}).encode())
+                hold=threading.Event(); threading.Thread(target=keep_up,args=(hold,),daemon=True).start()
+            try: st,body=calla_call('POST',sub,json.dumps(b).encode())
+            finally:
+                if hold: hold.set(); M['last']=time.time()
+            log('build',ip,f'{sub[5:]} {st}'); return self.send(st,body)
         if p=='/api/chat':
             if ASMBUSY['on']: return self.send(200,b'{"status":"assembling"}')
             m=str(b.get('m',''))[:2000]

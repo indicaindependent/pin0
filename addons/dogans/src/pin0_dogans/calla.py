@@ -318,7 +318,7 @@ class Calla:
 
     def _ask(self, model_url, messages, opener):
         last = None
-        for mt in (12000, 6000, 3000):   # the local model's context may be small: step down instead of failing
+        for mt in (6000, 4000, 2500):   # Pin 0 runs the model with an 8192-token context: answer budget steps down instead of failing
             body = json.dumps({"messages": messages, "temperature": 0.2, "max_tokens": mt,
                                "chat_template_kwargs": {"reasoning_effort": "low"}}).encode()
             try:
@@ -327,7 +327,7 @@ class Calla:
             except urllib.error.HTTPError as e:
                 last = "HTTP %s" % e.code
             except (urllib.error.URLError, OSError) as e:
-                raise Refused("Pin 0's model did not answer at %s (%s). Is the Pin 0 page running?" % (model_url, getattr(e, "reason", e)))
+                raise Refused("Pin 0's model did not answer at %s (%s). Open Build from the Pin 0 page (it loads the model), or send one chat on Pin 0 first." % (model_url, getattr(e, "reason", e)))
         raise Refused("Pin 0's model refused the request (%s); try a shorter description" % last)
 
     @staticmethod

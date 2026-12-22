@@ -26,9 +26,9 @@ t("Parse: the older JSON form still works", Calla.parse_files('ok {"files":[{"pa
 calls = []
 def small_ctx(req, timeout=0):
     mt = json.loads(req.data)["max_tokens"]; calls.append(mt)
-    if mt > 3000: raise urllib.error.HTTPError(req.full_url, 400, "context", {}, None)
+    if mt > 2500: raise urllib.error.HTTPError(req.full_url, 400, "context", {}, None)
     return reply([("index.html", "<h1>ok</h1>")])
-t("Model: a small context steps down 12000 > 6000 > 3000 instead of failing", Calla._ask(c0, "http://m", [], small_ctx) and calls == [12000, 6000, 3000], calls)
+t("Model: a small context steps down 6000 > 4000 > 2500 instead of failing", Calla._ask(c0, "http://m", [], small_ctx) and calls == [6000, 4000, 2500], calls)
 def down(req, timeout=0): raise urllib.error.URLError("Connection refused")
 try: Calla._ask(c0, "http://127.0.0.1:9/v1/chat/completions", [], down); t("Model: unreachable is reported", False)
 except Refused as e: t("Model: unreachable says so plainly", "did not answer" in str(e), e)

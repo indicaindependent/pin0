@@ -2,6 +2,7 @@
 
 ## v1.5.0 "Real apps"
 - **Build makes the actual app you describe.** Pin 0 Dogans 0.4.0: a full builder brief for Pin 0's model, a pinned offline library shelf (Phaser, three.js, Matter.js, Chart.js, d3, Howler, marked, DOMPurify, confetti, ws), saved data and live WebSockets for apps with a server, one confirm to build and publish, one automatic fix when a build fails, and a **Change it** box on every app to keep improving it by chat.
+- **Build wakes the model itself.** Pin 0 loads its model only for chats and unloads it when idle, so the first Draft used to fail. The page now loads the model before Draft and Change it (same GPU check as a chat; a plain message if the GPU is busy), starts loading it when you confirm a build, and keeps it from unloading while Build is working.
 - New kit cache `pin0-kit-cache-1.5.0.tgz` (release asset, checked against `KIT-CACHE.sha256`). Upgrading from 1.4.0: re-run `scripts/frontdoor/install.sh` with your flags and the new cache, then `switch.sh calla <0.4.0 venv>`; nothing changes on your PC.
 - New offline test suite `tests/run_appbuilder.py` (18 checks).
 
