@@ -1,0 +1,36 @@
+#!/bin/sh
+# Pin 0: connect this macOS or Linux computer (best effort). Made for one Pin 0 install.
+#   sudo sh connect-pin0.sh            trust Pin 0's root (home.arpa names only) and, on macOS, send *.home.arpa lookups to Pin 0
+#   sudo sh connect-pin0.sh --remove   undo
+# Linux: the root is added to the system store; browsers with their own store (Firefox, Chrome's NSS) may need it imported too,
+# and the home.arpa lookup rule depends on your resolver, so it is printed for you to apply.
+set -eu
+DNS='@DNS_IP@'; SHA='@ROOT_SHA256@'
+[ "$(id -u)" = 0 ] || { echo "run with sudo"; exit 1; }
+tmp="$(mktemp)"; trap 'rm -f "$tmp"' EXIT
+cat > "$tmp" <<'PEM'
+@ROOT_PEM@
+PEM
+got="$(openssl x509 -in "$tmp" -noout -fingerprint -sha256 | cut -d= -f2 | tr -d ':')"
+[ "$got" = "$SHA" ] || { echo "fingerprint mismatch; download connect-pin0.sh again"; exit 1; }
+echo "Pin 0 root SHA-256: $SHA (compare it with install.sh's output on the Pin 0 machine)"
+case "$(uname -s)" in
+Darwin)
+  if [ "${1:-}" = --remove ]; then
+    security delete-certificate -Z "$(openssl x509 -in "$tmp" -noout -fingerprint -sha1 | cut -d= -f2 | tr -d ':')" /Library/Keychains/System.keychain 2>/dev/null || true
+    rm -f /etc/resolver/home.arpa
+  else
+    security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain "$tmp"
+    mkdir -p /etc/resolver; printf 'nameserver %s\n' "$DNS" > /etc/resolver/home.arpa
+  fi
+  dscacheutil -flushcache; killall -HUP mDNSResponder 2>/dev/null || true;;
+Linux)
+  if [ "${1:-}" = --remove ]; then
+    rm -f /usr/local/share/ca-certificates/pin0-root.crt; update-ca-certificates --fresh >/dev/null 2>&1 || true
+  else
+    install -m 0644 "$tmp" /usr/local/share/ca-certificates/pin0-root.crt; update-ca-certificates >/dev/null 2>&1 || true
+    echo "To send only home.arpa lookups to Pin 0 with systemd-resolved: resolvectl dns <your-interface> $DNS ; resolvectl domain <your-interface> ~home.arpa"
+  fi;;
+*) echo "unsupported system"; exit 1;;
+esac
+echo "done"

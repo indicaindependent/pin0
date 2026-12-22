@@ -10,6 +10,8 @@ def execute(t, sb, conf, calla=None):
         v, h = toolchain.install(sb); return "Node.js %s installed (sha256 %s...)" % (v, h[:12])
     if a == "new":
         return calla.new(g["project"], g["template"])
+    if a == "make":
+        return calla.make(g["project"], g["files"], tid)
     if a == "write_files":
         return calla.write_files(g["project"], g["files"])
     if a == "install":

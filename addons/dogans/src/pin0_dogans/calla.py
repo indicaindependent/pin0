@@ -19,27 +19,19 @@ def listen_addrs(port):
 from pathlib import Path
 from .sandbox import Refused
 
+from .kit import KIT
 TEMPLATES = {
+    "kit": KIT,
     "static": {
         "index.html": "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>New Calla site</title><link rel=\"stylesheet\" href=\"style.css\"></head><body><main><h1>New Calla site</h1><p id=\"msg\">Edit index.html to begin.</p></main><script src=\"app.js\"></script></body></html>\n",
         "style.css": "body{font:18px/1.5 system-ui,sans-serif;margin:0;background:#0B1015;color:#E9EFF5}main{max-width:44rem;margin:0 auto;padding:2rem}\n",
         "app.js": "document.getElementById('msg').textContent += ' Built with Calla.';\n",
     },
-    "vite": {
-        "package.json": json.dumps({"name": "calla-app", "private": True, "type": "module",
-                                    "scripts": {"dev": "vite", "build": "vite build", "preview": "vite preview"},
-                                    "devDependencies": {"vite": "latest"}}, indent=2) + "\n",
-        "index.html": "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Calla app</title></head><body><div id=\"app\"></div><script type=\"module\" src=\"/main.js\"></script></body></html>\n",
-        "main.js": "document.querySelector('#app').textContent = 'Hello from a Calla app.';\n",
-    },
-    "express": {
-        "package.json": json.dumps({"name": "calla-api", "private": True, "type": "module",
-                                    "scripts": {"start": "node server.js"}, "dependencies": {"express": "latest"}}, indent=2) + "\n",
-        "server.js": "import express from 'express';\nconst app = express();\napp.get('/api/hello', (req, res) => res.json({ hello: 'from Calla' }));\nconst host = process.env.HOST || '127.0.0.1', port = Number(process.env.PORT || 8490);\napp.listen(port, host, () => console.log(`listening on ${host}:${port}`));\n",
-    },
 }
 MAX_FILE = 512 * 1024
 
+KIT_PATH = re.compile(r"(index\.html|api\.js|src/[A-Za-z0-9._/-]+|public/[A-Za-z0-9._/-]+)")   # what a draft may write into the kit
+STOP = set("a an the me my i we make build create please simple small little for with and of to want need some that this can you".split())
 ROUTE_NAME = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?")   # what the front door accepts; other names are skipped, never break all routes
 
 class Calla:
@@ -113,9 +105,44 @@ class Calla:
 
     def install(self, name, ticket=None):
         p = self.sb.project(name)
-        if not (p / "package.json").exists():
+        if not self._get(p / "package.json"):
             return 0, "nothing to install (no package.json)"
+        kc = self.sb.root / "kit-cache"
+        if kc.is_dir() and self._get(p / "package-lock.json"):   # the kit: pinned deps from the offline cache, never the network
+            return self.sb.run(["npm", "ci", "--offline", "--no-audit", "--no-fund"], p, ticket,
+                               extra_env={"npm_config_cache": str(kc), "npm_config_offline": "true"})
         return self.sb.run(["npm", "install", "--no-audit", "--no-fund"], p, ticket)
+
+    def suggest_name(self, prompt):
+        words = [w for w in re.findall(r"[a-z0-9]+", prompt.lower()) if w not in STOP][:3] or ["app"]
+        base = "-".join(words)[:36].strip("-") or "app"
+        name, n = base, 2
+        while self.sb.project(name).exists():
+            name, n = "%s-%d" % (base, n), n + 1
+        return name
+
+    def make(self, name, files, ticket=None):
+        """Step 2, one confirm: kit + drafted files, offline install, build, smoke check (the page must answer 200)."""
+        if not ROUTE_NAME.fullmatch(name or ""):
+            raise Refused("name must be lowercase letters, digits and dashes: %s" % name)
+        bad = [f["path"] for f in files if not KIT_PATH.fullmatch(f["path"]) or ".." in f["path"]]
+        if bad:
+            raise Refused("the kit only takes index.html, api.js, src/ and public/ files: %s" % ", ".join(bad))
+        if not self.sb.project(name).exists():
+            self.new(name, "kit")
+        wrote = self.write_files(name, files)
+        p, steps = self.sb.project(name), []
+        checks = [("install", lambda: self.install(name, ticket)), ("build", lambda: self.build(name, ticket))]
+        if self._get(p / "server.js"):
+            checks.append(("smoke check", lambda: self.sb.run(["node", "server.js"], p, ticket, extra_env={"NODE_ENV": "smoke"})))
+        for label, fn in checks:
+            rc, out = fn()
+            if rc != 0:
+                return "%s failed (rc=%s), nothing published:\n%s" % (label, rc, out[-1500:])
+            steps.append(label)
+        self.sb.log(action="make", project=name, files=[f["path"] for f in files])
+        tail = "dependencies from the offline kit cache, build ok, smoke check: HTTP 200" if "smoke check" in steps else "static site, nothing to install or check"
+        return "built %s: %s; %s.\nNext: 3. Publish." % (name, wrote, tail)
 
     def build(self, name, ticket=None):
         p = self.sb.project(name)
@@ -162,8 +189,7 @@ class Calla:
             return ""
         if not re.fullmatch(r"(\d{1,3}\.){3}\d{1,3}", bind or "") or not re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?", name):
             return ""
-        host = "%s.apps.home.arpa" % name
-        return "\nOpen: https://%s\nHosts line: %s  %s" % (host, bind, host)
+        return "\nOpen: https://%s.apps.home.arpa" % name
 
     def publish(self, name, ticket=None):
         if self._live(name):
@@ -174,7 +200,7 @@ class Calla:
         bind = self.conf["publish_bind"]
         if self.conf.get("run_as"):   # F1: published apps run as the build account
             lp = str(self.sb.root / "run-logs" / ("site-%s.log" % name))
-            if m.get("template") == "express":
+            if m.get("template") in ("express", "kit"):
                 pid = int(self._as_run(["spawn", lp, str(p), "--env", "HOST=" + bind, "--env", "PORT=%d" % port, "--", str(self.sb.node_bin() / "node"), "server.js"]))
             else:
                 root = p / "dist" if (p / "dist").is_dir() else p
@@ -184,7 +210,7 @@ class Calla:
         log = None if self.conf.get("run_as") else open(self.sb.root / "logs" / ("site-%s.log" % name), "a")
         if self.conf.get("run_as"):
             pass
-        elif m.get("template") == "express":
+        elif m.get("template") in ("express", "kit"):
             node = str(self.sb.node_bin() / "node")
             env = self.sb.env(); env.update({"HOST": bind, "PORT": str(port)})
             proc = subprocess.Popen([node, "server.js"], cwd=p, env=env, stdout=log, stderr=log, stdin=subprocess.DEVNULL, start_new_session=True)
@@ -230,15 +256,20 @@ class Calla:
 
     def draft(self, name, prompt, model_url, opener=urllib.request.urlopen):
         """Ask the local model for files. Returns a proposal only; nothing is written here."""
-        sysmsg = ("You write small web projects. Reply with JSON only: {\"files\":[{\"path\":\"relative/path\",\"content\":\"...\"}]}. "
-                  "Relative paths only, no node_modules, at most 8 files.")
+        sysmsg = ("You fill in a small web app kit: Vite, plain JavaScript and CSS, no frameworks, no packages. "
+                  "Reply with JSON only: {\"files\":[{\"path\":\"relative/path\",\"content\":\"...\"}]}. "
+                  "Allowed paths: index.html (it must load /src/main.js with type=module), src/main.js, src/style.css, other files under src/ or public/, "
+                  "and optionally api.js for server endpoints: export default async function (req, res, url) answering /api/* with Node's http objects only. "
+                  "Never write package.json or any config file. At most 8 files.")
         body = json.dumps({"messages": [{"role": "system", "content": sysmsg}, {"role": "user", "content": prompt}],
                            "temperature": 0.2, "max_tokens": 4000}).encode()
         r = opener(urllib.request.Request(model_url, data=body, headers={"Content-Type": "application/json"}), timeout=300)
         txt = json.loads(r.read())["choices"][0]["message"]["content"]
         s, e = txt.find("{"), txt.rfind("}")
         files = json.loads(txt[s:e + 1])["files"][:8]
-        clean = [{"path": str(f["path"]), "content": str(f["content"])} for f in files]
+        clean = [{"path": str(f["path"]), "content": str(f["content"])} for f in files if KIT_PATH.fullmatch(str(f["path"])) and ".." not in str(f["path"])]
+        if not clean:
+            raise Refused("the model returned no files the kit can use; try describing it again")
         for f in clean:
             self.sb.inside(f["path"], self.sb.project(name))
         return clean

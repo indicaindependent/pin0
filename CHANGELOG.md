@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.4.0 "One Touch"
+- **No hosts file, ever.** An answer-only DNS (`pin0-dns`, dnsmasq) answers home.arpa and every name under it with this machine's address and refuses everything else (no recursion, allowed PCs only). Windows sends only `*.home.arpa` lookups to it through one NRPT rule.
+- **Pin 0's own CA, limited to home.arpa.** `make-ca.sh` makes an ECDSA root and intermediate with a critical name constraint (home.arpa only, no IP addresses); Caddy signs with it instead of its unconstrained default. Trusting it cannot vouch for any other site.
+- **Connect this PC, once.** `Connect-Pin0.ps1` (made for this install: root embedded, fingerprint checked) trusts the root, adds the NRPT rule, sets Firefox to use the Windows store, and opens Pin 0. Safe to re-run; `-Remove` undoes it. First contact is `http://<this machine>/` (allowed PCs only). `connect-pin0.sh` for macOS and Linux, best effort. The page says when a PC is connected.
+- **Build in three steps, one kit.** No template choice: one built-in kit (Vite + a tiny Node server). Describe it, build it (one confirm: offline install from a pinned, hash-checked npm cache, build, smoke check), publish to `https://<name>.apps.home.arpa`. Pin 0 Dogans 0.3.0.
+
 ## v1.3.0
 Pin 0 with the Build add-on folded in, plus an optional front door. Chambers, gates, registry, briefs and magazines are unchanged; routing gains one check before the chambers.
 - **Build an app:** the Dogans add-on (Calla) ships in `addons/dogans/` and opens from the Pin 0 page with your one Pin 0 sign-in ([docs/BUILD.md](docs/BUILD.md)). Installs, builds, publishing, deletes and model drafts still ask for your passphrase again, checked by the page.

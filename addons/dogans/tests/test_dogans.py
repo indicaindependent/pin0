@@ -216,7 +216,7 @@ class TestP1(Base):
     def test_frontdoor_lines(self):
         fd = Path(T) / "frontdoor.json"; fd.write_text('{"bind": "192.0.2.10", "allow": "192.0.2.20"}')
         c = Calla(self.sb, dict(self.conf, routes_file=str(Path(T) / "r.json"), frontdoor_conf=str(fd)))
-        self.assertEqual(c.frontdoor_lines("pong"), "\nOpen: https://pong.apps.home.arpa\nHosts line: 192.0.2.10  pong.apps.home.arpa")
+        self.assertEqual(c.frontdoor_lines("pong"), "\nOpen: https://pong.apps.home.arpa")
         self.assertEqual(c.frontdoor_lines("Bad_Name"), "")
         self.assertEqual(Calla(self.sb, self.conf).frontdoor_lines("pong"), "")   # no front door, no lines
         fd.write_text('{"bind": "not an address"}'); self.assertEqual(c.frontdoor_lines("pong"), "")
@@ -226,8 +226,10 @@ class TestP1(Base):
         for n in ("good", "bad-"): (self.sb.root / "projects" / n).mkdir(parents=True, exist_ok=True); c._save_meta(n, {"pid": 1, "port": 8500 if n == "good" else 8501})
         with um.patch.object(Calla, "_live", return_value="x"): c._write_routes()
         self.assertEqual(json.loads(rf.read_text()), {"good": 8500})
-    def test_copy_button_in_page(self):
-        self.assertIn("Copy hosts line", web.JS if isinstance(web.JS, str) else web.JS.decode())
+    def test_three_steps_no_template_choice(self):
+        js = web.JS if isinstance(web.JS, str) else web.JS.decode(); html = web.HTML.decode()
+        self.assertIn("1. Describe it", html); self.assertIn("2. Build it", html); self.assertIn("3. Publish", html)
+        self.assertNotIn('id="nt"', html); self.assertNotIn("Install deps", js); self.assertNotIn("Hosts line", js)
 
 class TestReadOp(Base):
     def test_reads_go_through_runner(self):
@@ -243,6 +245,27 @@ class TestReadOp(Base):
             self.assertEqual(r.call_args[0][0][:6], ["sudo", "-n", "-u", "dogan-run", "/usr/local/libexec/pin0-run", "read"])
         with um.patch.object(CM.subprocess, "run", return_value=um.Mock(returncode=3, stdout=b"", stderr=b"")):
             self.assertEqual(c._meta("missing"), {})
+
+class TestKit(Base):
+    def test_kit_and_names(self):
+        from pin0_dogans.kit import KIT
+        self.assertIn("vite", json.loads(KIT["package.json"])["devDependencies"])
+        self.assertEqual(json.loads(KIT["package-lock.json"])["packages"][""]["devDependencies"], json.loads(KIT["package.json"])["devDependencies"])
+        self.assertEqual(self.c.suggest_name("make me a simple ping pong game"), "ping-pong-game")
+        self.assertEqual(self.c.suggest_name("!!!"), "app")
+    def test_make_refuses_files_outside_the_kit(self):
+        with self.assertRaises(Refused): self.c.make("k1", [{"path": "package.json", "content": "{}"}])
+        with self.assertRaises(Refused): self.c.make("k1", [{"path": "src/../x.js", "content": ""}])
+        with self.assertRaises(Refused): self.c.make("Bad", [{"path": "src/a.js", "content": ""}])
+        self.assertFalse(self.sb.project("k1").exists())
+    def test_make_is_strong_and_draft_filters(self):
+        from pin0_dogans.gate import Gate
+        t = Gate().propose("make", {"project": "x", "files": [{"path": "src/a.js", "content": "1"}]}, "operator")
+        self.assertTrue(t["strong"]); self.assertEqual(t["files"][0]["path"], "src/a.js")
+        import io
+        fake = lambda req, timeout=0: io.BytesIO(json.dumps({"choices": [{"message": {"content": json.dumps({"files": [
+            {"path": "package.json", "content": "{}"}, {"path": "src/main.js", "content": "x"}, {"path": "vite.config.js", "content": ""}]})}}]}).encode())
+        self.assertEqual([f["path"] for f in self.c.draft("x", "p", "http://m", opener=fake)], ["src/main.js"])
 
 if __name__ == "__main__":
     unittest.main()

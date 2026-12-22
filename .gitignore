@@ -8,3 +8,4 @@ web/logs/
 *.pid
 __pycache__/
 harness/sets/
+pin0-kit-cache-*.tgz
