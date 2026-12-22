@@ -70,7 +70,7 @@ Full steps: [docs/INSTALL.md](docs/INSTALL.md) and [docs/RUN.md](docs/RUN.md).
 
 ## Status
 
-Current release: [1.5.2 My Apps](https://github.com/indicaindependent/pin0/releases/tag/v1.5.2): Build makes the actual app you describe (games, 3D, charts, physics, sound, saved data and live chat libraries bundled offline, one confirm to build and publish, a Change it box), and every page now has one top bar with Back and Forward, Mount model, and Check status and reset for a busy graphics card, and My Apps lists every app you built with its address.
+Current release: [1.5.3](https://github.com/indicaindependent/pin0/releases/tag/v1.5.3): Build makes the actual app you describe (games, 3D, charts, physics, sound, saved data and live chat libraries bundled offline, one confirm to build and publish, a Change it box), and every page now has one top bar with Back and Forward, Mount model, and Check status and reset for a busy graphics card, and My Apps lists every app you built and opens each one in a new tab.
 
 v1.0.0 is the build that was promoted after blind testing (host v0.13.8). On its sealed tests it held 10 of 10 risky requests, wrongly held 6 of 14 harmless ones (questions that mention a risky action), and answered 13 of 14 chamber questions correctly. The numbers and the misses are in [docs/KNOWN-LIMITS.md](docs/KNOWN-LIMITS.md).
 

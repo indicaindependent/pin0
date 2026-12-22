@@ -48,9 +48,9 @@ const no=el('button','ghost','Cancel');no.type='button';no.onclick=async()=>{awa
 const P=$('projects');P.replaceChildren();
 if(!s.node){const b=el('button',null,'Install Node.js (LTS), once');b.type='button';b.onclick=()=>propose('node_install',{});P.append(el('p','small','Build needs Node.js in its sandbox first.'),b)}
 if(!s.projects.length)P.append(el('p','small','Built apps show up here.'));
-for(const p of s.projects){const name=p.name||p;const d=el('div','item');d.append(el('strong',null,name));if(p.live)d.append(el('span','badge','LIVE'));
-const pb=el('button',p.live?'ghost':null,p.live?'Restart':'Publish');pb.type='button';pb.onclick=()=>propose('publish',{project:name});d.append(pb);
-if(p.live){if(s.frontdoor){const a=el('a','button','Open');a.href='https://'+name+'.apps.home.arpa';a.target='_blank';a.rel='noopener';d.append(a)}const sb=el('button','ghost','Stop');sb.type='button';sb.onclick=()=>propose('stop',{project:name});d.append(sb)}
+for(const p of s.projects){const name=p.name||p;const d=el('div','item');d.append(el('strong',null,name));if((p.published||p.live))d.append(el('span','badge','LIVE'));
+const pb=el('button',(p.published||p.live)?'ghost':null,(p.published||p.live)?'Restart':'Publish');pb.type='button';pb.onclick=()=>propose('publish',{project:name});d.append(pb);
+if((p.published||p.live)){if(s.frontdoor){const a=el('a','button','Open');a.href='https://'+name+'.apps.home.arpa';a.target='_blank';a.rel='noopener';d.append(a)}const sb=el('button','ghost','Stop');sb.type='button';sb.onclick=()=>propose('stop',{project:name});d.append(sb)}
 const db=el('button','ghost','Delete');db.type='button';db.onclick=()=>propose('delete',{project:name});d.append(db);
 const ca=el('textarea');ca.rows=2;ca.placeholder='Tell Pin 0 what to change, e.g. add a score and make the ball faster';ca.setAttribute('aria-label','Change '+name);
 const cb=el('button',null,'Draft the change');cb.type='button';cb.onclick=async()=>{if(!ca.value.trim())return;say('Pin 0 is drafting the change to '+name+'...');const r=await api('/api/revise',{project:name,prompt:ca.value});say(r.j.error||'Change ready. Review it in step 2.');if(!r.j.error)ca.value='';refresh()};

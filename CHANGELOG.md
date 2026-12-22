@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.5.3
+- **My Apps opens your apps.** Each app's name, its address and an **Open in new tab** button all open the app in a new tab. A published app was wrongly shown as "not published" because the list looked for the wrong field; it now reads Build's real published state. An app that is not running says so and points to Build to start it.
+- **Build's Open button shows again.** The same wrong field hid the Open button for published apps on the Build page (served by the page, so no Dogans reinstall is needed).
+
 ## v1.5.2 "My Apps"
 - **My Apps in the top bar.** A My Apps tab on every page lists every app you have built, with a LIVE badge, an Open button and the full address of each published app, so the address no longer only flashes in the result box. Apps that are not published link back to Build. The list refreshes every 10 seconds, so a new publish or change shows up on its own.
 
