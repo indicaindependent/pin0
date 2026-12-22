@@ -125,12 +125,16 @@ try:
     st, tk = req("POST", "/api/build/propose", {"action": "new", "args": {"project": "pong", "template": "static"}})
     st, r_ = req("POST", "/api/build/confirm", {"id": tk.get("id")}); t("plain action confirms with one sign-in", st == 200 and "result" in r_)
     if not (st == 200 and "result" in r_): print("   debug:", st, str(tk)[:200], str(r_)[:300])
+    def tid(tk_, st_, what):
+        if isinstance(tk_, dict) and "id" in tk_: return tk_["id"]
+        print("   debug: propose %s returned HTTP %s, no ticket id: %s" % (what, st_, str(tk_)[:300])); return None
     st, tk = req("POST", "/api/build/propose", {"action": "build", "args": {"project": "pong"}})
     t("build is a strong ticket", tk.get("strong") is True)
-    st, _ = req("POST", "/api/build/confirm", {"id": tk["id"]}); t("strong action without the passphrase is refused", st == 403)
+    st, _ = req("POST", "/api/build/confirm", {"id": tid(tk, st, "build")}); t("strong action without the passphrase is refused", st == 403)
     st, tk = req("POST", "/api/build/propose", {"action": "build", "args": {"project": "pong"}})
-    st, _ = req("POST", "/api/build/confirm", {"id": tk["id"], "p": "wrong passphrase here"}); t("wrong Pin 0 passphrase is refused before Calla", st == 403)
-    st, r_ = req("POST", "/api/build/confirm", {"id": tk["id"], "p": "a long enough passphrase"}); t("right Pin 0 passphrase re-confirms the strong action", st == 200 and "result" in r_)
+    tk_id = tid(tk, st, "build (second)")
+    st, _ = req("POST", "/api/build/confirm", {"id": tk_id, "p": "wrong passphrase here"}); t("wrong Pin 0 passphrase is refused before Calla", st == 403)
+    st, r_ = req("POST", "/api/build/confirm", {"id": tk_id, "p": "a long enough passphrase"}); t("right Pin 0 passphrase re-confirms the strong action", st == 200 and "result" in r_)
     st, _ = req("POST", "/api/build/login", {"p": "x"}); t("Calla's own login is not reachable through the page", st == 404)
     st, _ = req("POST", "/api/build/propose", {"action": "new", "args": {}}, origin=False); t("page still checks Origin on Build calls", st == 403)
     c = http.client.HTTPConnection("127.0.0.1", 18481, timeout=10); c.request("GET", "/api/state"); t("Calla refuses unsigned direct calls", c.getresponse().status == 401)

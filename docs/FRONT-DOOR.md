@@ -34,3 +34,7 @@ It installs Caddy from Caddy's official apt repository (Debian or Ubuntu with sy
 3. Open `https://pin0.home.arpa`, sign in once with your Pin 0 passphrase, and use **Build an app** from there.
 
 Only trust a certificate whose fingerprint you checked. Anyone holding that CA's private key (it stays on the Pin 0 machine, readable by root and Caddy only) could impersonate sites to your PC.
+
+## Switching or rolling back the Build add-on
+
+`sudo scripts/frontdoor/switch.sh calla <venv>` stops the running Calla, starts the one installed in `<venv>` with its own timestamped log, and waits up to 30 seconds. To roll back, run it again with the previous venv. If Calla does not come up, the last 80 log lines and `dogan doctor` are saved to `/var/tmp/pin0-switch-<time>.txt` first, so the cause is never lost. `sudo scripts/frontdoor/switch.sh verify` checks the page and the front door; a 403 on the Pin 0 machine itself is expected, because only the addresses in `--allow` get in.
