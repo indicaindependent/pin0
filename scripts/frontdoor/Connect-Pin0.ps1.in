@@ -35,8 +35,8 @@ function Confirm-P0 {
   if ($Yes) { return }
   Write-Host "Pin 0 root certificate SHA-256: $Pin0RootSha256"
   Write-Host 'Look at the fingerprint install.sh printed ON THE PIN 0 MACHINE (not this window).'
-  $t = (Read-Host 'Type the first 8 characters of that fingerprint (colons optional)') -replace '[^0-9A-Fa-f]', ''
-  if ($t.Length -lt 8 -or $t.Substring(0, 8).ToUpperInvariant() -ne ($Pin0RootSha256 -replace '[^0-9A-Fa-f]', '').Substring(0, 8).ToUpperInvariant()) { throw 'Stopped: that does not match. Nothing was changed.' }
+  $t = (Read-Host 'Type the first 16 characters of that fingerprint (colons optional)') -replace '[^0-9A-Fa-f]', ''
+  if ($t.Length -lt 16 -or $t.Substring(0, 16).ToUpperInvariant() -ne ($Pin0RootSha256 -replace '[^0-9A-Fa-f]', '').Substring(0, 16).ToUpperInvariant()) { throw 'Stopped: that does not match. Nothing was changed.' }
 }
 
 function Invoke-P0Connect {

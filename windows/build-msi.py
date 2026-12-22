@@ -4,8 +4,8 @@
 The trust and lookup code is shared with scripts/frontdoor/Connect-Pin0.ps1.in, so there is one copy of it."""
 import hashlib, os, re, shutil, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
-VERSION = sys.argv[1] if len(sys.argv) > 1 else "1.5.3"
-assert re.fullmatch(r"\d+\.\d+\.\d+", VERSION)
+VERSION = sys.argv[1] if len(sys.argv) > 1 else "1.5.3.1"
+assert re.fullmatch(r"\d+\.\d+\.\d+(\.\d+)?", VERSION)
 UPGRADE = "5B0E6C1D-6E5A-4F1B-9C2A-0F1D2E3C4B5A"   # fixed forever: lets a newer MSI replace an older one
 SHARED = ("Get-P0RootDer", "Get-P0Sha256", "Get-P0Thumbprint", "Get-P0Store", "Test-P0Trusted", "Add-P0Trusted", "Remove-P0Trusted",
           "Get-P0Rules", "Add-P0Rule", "Remove-P0Rule", "Clear-P0DnsCache", "Get-P0FirefoxDirs", "Set-P0FirefoxPref", "Remove-P0FirefoxPref")
@@ -64,7 +64,7 @@ The Windows client for Pin 0. Pin 0 itself runs on a Linux machine on your netwo
 
 1. On the Pin 0 machine, note two things install.sh printed: its address (--bind) and the root certificate SHA-256.
 2. Start menu > Pin 0 > Connect this PC to Pin 0. Allow the administrator prompt.
-3. Type the Pin 0 machine's address (its --bind), then the first 8 characters of that fingerprint.
+3. Type the Pin 0 machine's address (its --bind), then the first 16 characters of that fingerprint.
 
 Pin 0 opens at https://pin0.home.arpa, and every app you publish opens at https://<name>.apps.home.arpa.
 This PC must be one of the addresses the Pin 0 machine allows (--allow).

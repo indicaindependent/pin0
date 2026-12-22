@@ -124,7 +124,7 @@ done; fi
 cat <<EOF
 
 Front door installed.
-Pin 0 root certificate SHA-256 (home.arpa names only). Connect-Pin0 asks for its first 8 characters:
+Pin 0 root certificate SHA-256 (home.arpa names only). Connect-Pin0 asks for its first 16 characters:
   $FP
 Connect-Pin0.ps1 SHA-256. Before running it on a PC, run  Get-FileHash .\Connect-Pin0.ps1  there and check it matches:
   $(sha256sum /etc/caddy/pub/connect/Connect-Pin0.ps1 | cut -d' ' -f1 | tr a-f A-F)

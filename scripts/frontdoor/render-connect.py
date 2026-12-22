@@ -26,7 +26,7 @@ def render(root_crt, dns_ip, out, retire=()):
         "<h2>Windows</h2><ol><li>Download <a href=\"Connect-Pin0.ps1\" download>Connect-Pin0.ps1</a>.</li>"
         "<li>Before running it, open PowerShell in that folder and run <code>Get-FileHash .\\Connect-Pin0.ps1</code>. The hash must match the <b>Connect-Pin0.ps1 SHA-256</b> printed on the Pin 0 machine (not this page). If not, delete it.</li>"
         "<li>Right-click it, choose <b>Run with PowerShell</b>, and allow the administrator prompt.</li>"
-        "<li>When asked, type the first 8 characters of the root fingerprint printed on the Pin 0 machine. It opens Pin 0 when done.</li></ol>"
+        "<li>When asked, type the first 16 characters of the root fingerprint printed on the Pin 0 machine. It opens Pin 0 when done.</li></ol>"
         "<h2>macOS or Linux</h2><p>Download <a href=\"connect-pin0.sh\" download>connect-pin0.sh</a> and run <code>sudo sh connect-pin0.sh</code>.</p>"
         "<p>Root certificate SHA-256:<br><code>%s</code></p><p>Undo: run the script again with <code>-Remove</code> (Windows) or <code>--remove</code>.</p></body></html>\n" % html.escape(fp))
     return sha

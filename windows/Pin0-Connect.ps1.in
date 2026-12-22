@@ -4,8 +4,8 @@ Installed by Pin0-Connect-<version>.msi. Start menu: "Connect this PC to Pin 0" 
 
 What it does, once per PC (it asks for administrator rights):
   - asks for the Pin 0 machine's address and fetches that install's root certificate from it (as data; nothing downloaded is run)
-  - refuses any certificate that is not a Pin 0 root limited to home.arpa names
-  - asks you to type the first 8 characters of the fingerprint that install.sh printed ON THE PIN 0 MACHINE
+  - refuses any certificate that is not a Pin 0 root whose name constraint is exactly home.arpa only
+  - asks you to type the first 16 characters of the fingerprint that install.sh printed ON THE PIN 0 MACHINE
   - trusts that root, sends only *.home.arpa lookups to the Pin 0 machine (one NRPT rule), lets Firefox use the Windows store
   - opens https://pin0.home.arpa
 Safe to run again. Disconnect undoes all of it.
@@ -17,6 +17,8 @@ $Pin0FirefoxPref = 'pref("security.enterprise_roots.enabled", true);'
 $Pin0StateDir = Join-Path $env:ProgramData 'Pin0Connect'
 $Pin0Dns = ''
 $Pin0RootPem = ''
+# The exact nameConstraints value make-ca.sh issues: permitted DNS:home.arpa; excluded IPv4 0.0.0.0/0 and IPv6 ::/0.
+$Pin0NcHex = '3041A00D300B8209686F6D652E61727061A130300A87080000000000000000302287200000000000000000000000000000000000000000000000000000000000000000'
 
 #@SHARED@
 
@@ -42,6 +44,7 @@ function Assert-P0Root([byte[]]$Der) {
   $c = New-Object Security.Cryptography.X509Certificates.X509Certificate2(,$Der)
   $nc = @($c.Extensions | Where-Object { $_.Oid.Value -eq '2.5.29.30' })
   if ($nc.Count -ne 1 -or -not $nc[0].Critical) { throw 'Refused: that certificate is not limited to home.arpa names (no critical name constraint). Nothing was changed.' }
+  if ((([BitConverter]::ToString($nc[0].RawData)) -replace '-', '') -ne $Pin0NcHex) { throw 'Refused: that certificate name constraint is not exactly home.arpa only. Nothing was changed.' }
   $bc = @($c.Extensions | Where-Object { $_.Oid.Value -eq '2.5.29.19' })
   if ($bc.Count -ne 1 -or -not ([Security.Cryptography.X509Certificates.X509BasicConstraintsExtension]$bc[0]).CertificateAuthority) { throw 'Refused: that certificate is not a certificate authority. Nothing was changed.' }
   if ($c.Subject -notmatch 'Pin 0 Local Root') { throw 'Refused: that is not a Pin 0 root certificate. Nothing was changed.' }
@@ -59,8 +62,8 @@ function Invoke-P0ClientConnect {
   $sha = Get-P0Sha256 $der
   Write-Host ("Root certificate from {0}: SHA-256 {1}" -f $srv, $sha)
   Write-Host 'Look at the fingerprint install.sh printed ON THE PIN 0 MACHINE (not this window).'
-  $t = (Read-P0Line 'Type the first 8 characters of that fingerprint (colons optional)') -replace '[^0-9A-Fa-f]', ''
-  if ($t.Length -lt 8 -or $t.Substring(0, 8).ToUpperInvariant() -ne $sha.Substring(0, 8)) { throw 'Stopped: that does not match. Nothing was changed.' }
+  $t = (Read-P0Line 'Type the first 16 characters of that fingerprint (colons optional)') -replace '[^0-9A-Fa-f]', ''
+  if ($t.Length -lt 16 -or $t.Substring(0, 16).ToUpperInvariant() -ne $sha.Substring(0, 16)) { throw 'Stopped: that does not match. Nothing was changed.' }
   $thumb = Get-P0Thumbprint $der
   $did = @()
   $old = Get-P0State

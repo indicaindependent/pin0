@@ -10,17 +10,17 @@ Pin 0 runs on one Linux machine with a GPU. You don't install Pin 0 on your Wind
 
 ## Install and connect
 
-1. Download `Pin0-Connect-1.5.3.msi` and `Pin0-Connect-1.5.3.msi.sha256` from the [latest release](https://github.com/indicaindependent/pin0/releases/latest).
-2. Check the download: in PowerShell, `Get-FileHash .\Pin0-Connect-1.5.3.msi` must match the `.sha256` file and the hash in the release notes.
+1. Download `Pin0-Connect-1.5.3.1.msi` and `Pin0-Connect-1.5.3.1.msi.sha256` from the [latest release](https://github.com/indicaindependent/pin0/releases/latest).
+2. Check the download: in PowerShell, `Get-FileHash .\Pin0-Connect-1.5.3.1.msi` must match the `.sha256` file and the hash in the release notes.
 3. Run the MSI. It isn't code-signed yet, so Windows SmartScreen may say "Windows protected your PC": choose **More info** > **Run anyway**.
 4. Start menu > **Pin 0** > **Connect this PC to Pin 0**. Allow the administrator prompt.
-5. Type the Pin 0 machine's address, then the first 8 characters of its root fingerprint, as printed on the Pin 0 machine's screen.
+5. Type the Pin 0 machine's address, then the first 16 characters of its root fingerprint, as printed on the Pin 0 machine's screen.
 
 Pin 0 opens at `https://pin0.home.arpa`. Every app you publish from Build opens at `https://<name>.apps.home.arpa`, with no further step.
 
 ## What it changes on the PC
 
-- **Trusts one root certificate**, the one your Pin 0 made. Connect refuses any certificate that isn't a Pin 0 root with a critical name constraint, so the root it trusts can only vouch for `home.arpa` names, never for any other site.
+- **Trusts one root certificate**, the one your Pin 0 made. Connect refuses any certificate whose critical name constraint isn't exactly the one Pin 0 issues (home.arpa only, no IP addresses), so the root it trusts can only vouch for `home.arpa` names, never for any other site.
 - **Adds one name rule (NRPT)**: only `*.home.arpa` lookups go to the Pin 0 machine. Every other lookup is untouched.
 - **Firefox**, if installed, is told to use the Windows certificate store.
 - It remembers the address and the root in `C:\ProgramData\Pin0Connect\state.json`, so a re-run asks only for the fingerprint check.
@@ -37,4 +37,4 @@ The Pin 0 machine also serves a per-install `Connect-Pin0.ps1` at `http://<addre
 
 ## Build it yourself
 
-On Linux with `msitools` (wixl): `python3 windows/build-msi.py 1.5.3`, which writes `windows/dist/Pin0-Connect-1.5.3.msi` and its `.sha256`. Tests: `PWSH=<pwsh> python3 windows/test_client.py`. The trust and lookup code is shared with `scripts/frontdoor/Connect-Pin0.ps1.in`, so there's one copy of it.
+On Linux with `msitools` (wixl): `python3 windows/build-msi.py 1.5.3.1`, which writes `windows/dist/Pin0-Connect-1.5.3.1.msi` and its `.sha256`. Tests: `PWSH=<pwsh> python3 windows/test_client.py`. The trust and lookup code is shared with `scripts/frontdoor/Connect-Pin0.ps1.in`, so there's one copy of it.
