@@ -183,7 +183,7 @@ def selftest(name, floor=0.18, reuse=False):
         if not hit: print("  miss: expected %s, got %s: %s" % (e, g, p))
     share = ok / len(tests)
     print("selftest %s: %d/%d on the expected chamber (%.0f%%), bar %.0f%%: %s" % (name, ok, len(tests), share * 100, PASS_BAR * 100, "PASS" if share >= PASS_BAR else "FAIL"))
-    json.dump({"set": name, "ok": ok, "n": len(tests), "pass": share >= PASS_BAR, "at": datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"),
+    json.dump({"set": name, "ok": ok, "n": len(tests), "pass": share >= PASS_BAR, "at": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
                "registry_sha256": _fsha(reg), "tests_sha256": _fsha(os.path.join(SETS, name, "tests.json"))},
               open(os.path.join(SETS, name, "selftest.json"), "w"))
     return share >= PASS_BAR

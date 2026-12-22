@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.2.1
+Cosmetic fixes. Routing, gates, registry, briefs and magazines unchanged (host v0.15.0 byte for byte).
+- The page's script no longer makes Python print a SyntaxWarning (the shape escapes in the Assemble panel).
+- `scripts/assemble.py` records its self-test time with a timezone-aware clock (no DeprecationWarning).
+- The panel's self-test box shows the result and any misses only, not the tool's raw error output.
+
 ## v1.2.0
 Host v0.15.0. Routing and gates unchanged; the original six behave as before.
 - **Chamber packs.** A chamber is now one portable file (`*.pack.json`: routing words, brief, sources, test prompts). `scripts/assemble.py` checks a set of six, installs it, self-tests it on your router, switches to it in one step and rolls back in one step. Chambers still change only through this tool, never through chat.

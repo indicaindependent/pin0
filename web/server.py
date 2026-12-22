@@ -120,7 +120,7 @@ function cell(tr,t,cls){const td=document.createElement('td');td.textContent=t;i
 $('ac').onclick=async()=>{const fs=[...$('af').files];if(fs.length!==6){say('Pick exactly six .pack.json files.');return}
 PK=await Promise.all(fs.map(f=>f.text()));const r=await api('/api/assemble/check',{packs:PK});$('ae').textContent='';$('atb').textContent='';
 if(r.s!==200){say(r.j.error||'Check failed.');return}
-for(const x of r.j.table){const tr=document.createElement('tr');cell(tr,x.slot);cell(tr,x.title);cell(tr,(x.risk==='HIGH'?'\u25B2 ':'\u25CF ')+x.risk);cell(tr,x.answer_kind);cell(tr,x.stale_policy);cell(tr,x.fresh_until);cell(tr,x.caution?'yes':'no');cell(tr,x.flag?'\u25A0 CHECK: security-like but LOW or create':'ok',x.flag?'flag':'');$('atb').appendChild(tr)}
+for(const x of r.j.table){const tr=document.createElement('tr');cell(tr,x.slot);cell(tr,x.title);cell(tr,(x.risk==='HIGH'?'\\u25B2 ':'\\u25CF ')+x.risk);cell(tr,x.answer_kind);cell(tr,x.stale_policy);cell(tr,x.fresh_until);cell(tr,x.caution?'yes':'no');cell(tr,x.flag?'\\u25A0 CHECK: security-like but LOW or create':'ok',x.flag?'flag':'');$('atb').appendChild(tr)}
 $('at').hidden=false;for(const e of r.j.errors){const li=document.createElement('li');li.textContent=e;$('ae').appendChild(li)}
 say(r.j.ok?'Check passed. Read the table, then Install.':'Check failed. Fix the listed problems.')};
 async function act(op,body){say('Working...');const r=await api('/api/assemble/'+op,Object.assign({p:$('ap').value,name:$('an').value},body||{}));$('ap').value='';
@@ -236,7 +236,7 @@ class H(BaseHTTPRequestHandler):
                     env={'PATH':os.environ.get('PATH','/usr/bin:/bin'),'HOME':os.environ.get('HOME','/'),'LANG':'C.UTF-8','PIN0_DIR':D}   # built explicitly; PIN0_REGISTRY is set only inside the child
                     cmd=[sys.executable,D+'/scripts/assemble.py','selftest',name,'--reuse']
                     if os.path.exists('/usr/bin/nice'): cmd=['/usr/bin/nice','-n','10']+cmd
-                    try: r=subprocess.run(cmd,env=env,cwd=D,capture_output=True,timeout=ASM_SECS,stdin=subprocess.DEVNULL); out=(r.stdout+r.stderr).decode('utf-8','replace'); code=r.returncode
+                    try: r=subprocess.run(cmd,env=env,cwd=D,capture_output=True,timeout=ASM_SECS,stdin=subprocess.DEVNULL); out=r.stdout.decode('utf-8','replace')   # 1.2.1: result and miss lines only; raw stderr stays out of the panel; code=r.returncode
                     except subprocess.TimeoutExpired: out='Self-test timed out.'; code=124
                 finally:
                     ASMBUSY['on']=False; M['last']=time.time()
