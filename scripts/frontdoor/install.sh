@@ -6,10 +6,10 @@
 # and a root-owned unit that turns published apps into routes. It does not restart Pin 0 or Calla; it prints how.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
-BIND=""; ALLOW=""; ROUTES=""; DOGAN="dogan"; PAGEUSER=""
+BIND=""; ALLOW=""; ROUTES=""; DOGAN="dogan"; PAGEUSER=""; PAGEPORT="8480"
 while [ $# -gt 0 ]; do case "$1" in
   --bind) BIND="$2"; shift 2;; --allow) ALLOW="$2"; shift 2;; --routes) ROUTES="$2"; shift 2;;
-  --dogan-user) DOGAN="$2"; shift 2;; --page-user) PAGEUSER="$2"; shift 2;;
+  --dogan-user) DOGAN="$2"; shift 2;; --page-user) PAGEUSER="$2"; shift 2;; --page-port) PAGEPORT="$2"; shift 2;;
   *) echo "unknown option $1"; exit 2;; esac; done
 die() { echo "install: $*" >&2; exit 1; }
 [ "$(id -u)" = 0 ] || die "run with sudo"
@@ -18,6 +18,7 @@ ip4='^([0-9]{1,3}\.){3}[0-9]{1,3}$'
 [[ "$BIND" =~ $ip4 ]] || die "--bind must be an IPv4 address"
 IFS=',' read -ra ALLOWS <<< "$ALLOW"; [ "${#ALLOWS[@]}" -ge 1 ] || die "--allow needs at least one address"
 for a in "${ALLOWS[@]}"; do [[ "$a" =~ $ip4 ]] || die "--allow must be IPv4 addresses, comma-separated"; done
+[[ "$PAGEPORT" =~ ^[0-9]{2,5}$ ]] || die "--page-port must be a port number"
 [ -n "$ROUTES" ] && [[ "$ROUTES" = /* ]] || die "--routes must be an absolute path inside the dogan sandbox"
 id "$DOGAN" >/dev/null 2>&1 || die "no account named $DOGAN (create it first; see docs/BUILD.md)"
 if [ -z "$PAGEUSER" ]; then
@@ -25,7 +26,7 @@ if [ -z "$PAGEUSER" ]; then
   PAGEUSER="$(ps -o user= -p "$pid" | tr -d ' ')"
 fi
 [ "$PAGEUSER" != root ] || die "the Pin 0 page must not run as root"
-echo "page user: $PAGEUSER   build user: $DOGAN   bind: $BIND   allow: $ALLOW"
+echo "page user: $PAGEUSER   build user: $DOGAN   bind: $BIND   allow: $ALLOW   page port: $PAGEPORT"
 
 if ! command -v caddy >/dev/null; then
   apt-get install --yes debian-keyring debian-archive-keyring apt-transport-https curl gnupg
@@ -49,7 +50,7 @@ chmod 0644 /etc/pin0/frontdoor.json
 
 # Caddy config
 [ -e /etc/caddy/Caddyfile.pre-pin0 ] || cp -a /etc/caddy/Caddyfile /etc/caddy/Caddyfile.pre-pin0 2>/dev/null || true
-sed -e "s/@BIND@/$BIND/g" -e "s/@ALLOW@/${ALLOW//,/ }/g" "$HERE/Caddyfile.in" > /etc/caddy/Caddyfile
+sed -e "s/@BIND@/$BIND/g" -e "s/@ALLOW@/${ALLOW//,/ }/g" -e "s/@PAGEPORT@/$PAGEPORT/g" "$HERE/Caddyfile.in" > /etc/caddy/Caddyfile
 : > /etc/caddy/pin0-apps.caddy; install -d -m 0755 /etc/caddy/pub
 install -m 0755 -o root -g root "$HERE/pin0-routes" /usr/local/sbin/pin0-routes
 sed -e "s#@ROUTES@#$ROUTES#g" "$HERE/pin0-routes.path" > /etc/systemd/system/pin0-routes.path

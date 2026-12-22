@@ -30,7 +30,7 @@ try: PR.read_routes({"routes_file": rf, "dogan_user": other}); t("routes: refuse
 except ValueError: t("routes: refuses a file owned by someone else", True)
 caddy = open(os.path.join(ROOT, "scripts", "frontdoor", "Caddyfile.in")).read()
 t("Caddyfile: gate runs before the CA file and the proxy", caddy.index("import pin0_gate") < caddy.index("file_server") < caddy.index("reverse_proxy"))
-t("Caddyfile: no literal addresses (filled in at install)", "@BIND@" in caddy and "@ALLOW@" in caddy)
+t("Caddyfile: no literal addresses (filled in at install)", "@BIND@" in caddy and "@ALLOW@" in caddy and "@PAGEPORT@" in caddy)
 
 # 2) handoff through the page: Pin 0 page (plain, loopback) -> Calla (loopback) with the shared key
 key = os.path.join(tmp, "handoff.key"); open(key, "w").write(os.urandom(32).hex())

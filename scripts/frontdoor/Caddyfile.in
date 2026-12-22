@@ -16,7 +16,7 @@ pin0.home.arpa {
 		file_server /frontdoor-root.crt {
 			root /etc/caddy/pub
 		}
-		reverse_proxy 127.0.0.1:8480
+		reverse_proxy 127.0.0.1:@PAGEPORT@
 	}
 }
 
