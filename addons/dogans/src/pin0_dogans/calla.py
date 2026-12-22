@@ -57,8 +57,19 @@ class Calla:
         f = self.sb.project(name) / ".calla.json"
         return json.loads(f.read_text()) if f.exists() else {}
 
+    def _put(self, path, text):
+        """F1b: with run_as set, every write into projects/ goes through the runner AS the build account, so a symlink
+        swapped in by build code can never redirect a write into this account's own files."""
+        if self.conf.get("run_as"):
+            r = subprocess.run(["sudo", "-n", "-u", self.conf["run_as"], self.conf["runner"], "write", str(path)], input=text.encode(),
+                               capture_output=True, env={"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8"}, timeout=60)
+            if r.returncode != 0: raise Refused("runner refused write: %s" % r.stderr.decode("utf-8", "replace").strip()[-200:])
+            return
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+
     def _save_meta(self, name, m):
-        (self.sb.project(name) / ".calla.json").write_text(json.dumps(m))
+        self._put(self.sb.project(name) / ".calla.json", json.dumps(m))
 
     def new(self, name, template):
         if template not in TEMPLATES:
@@ -66,9 +77,8 @@ class Calla:
         p = self.sb.project(name)
         if p.exists():
             raise Refused("project exists: %s" % name)
-        p.mkdir(parents=True)
         for rel, txt in TEMPLATES[template].items():
-            (p / rel).write_text(txt)
+            self._put(p / rel, txt)
         self._save_meta(name, {"template": template})
         self.sb.log(action="new", project=name, template=template)
         return "created %s from %s" % (name, template)
@@ -83,8 +93,7 @@ class Calla:
             if len(txt.encode()) > MAX_FILE or rel.startswith(".calla") or "node_modules" in Path(rel).parts:
                 raise Refused("refused file: %s" % rel)
             dest = self.sb.inside(rel, p)
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            dest.write_text(txt)
+            self._put(dest, txt)
             done.append(rel)
         self.sb.log(action="write_files", project=name, files=done)
         return "wrote %d file(s): %s" % (len(done), ", ".join(done))

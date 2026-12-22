@@ -193,5 +193,24 @@ class TestRunAs(Base):
         with um.patch("os.kill", side_effect=PermissionError): self.assertTrue(c._live("lv"))
         with um.patch("os.kill", side_effect=ProcessLookupError): self.assertIsNone(c._live("lv"))
 
+class TestF1b(Base):
+    def test_writes_go_through_runner(self):
+        import unittest.mock as um
+        from pin0_dogans import calla as CM
+        c = Calla(self.sb, dict(self.conf, run_as="dogan-run", runner="/usr/local/libexec/pin0-run"))
+        calls = []
+        def fake(cmd, **kw):
+            calls.append((cmd, kw.get("input"))); return um.Mock(returncode=0, stdout=b"", stderr=b"")
+        real_wt = Path.write_text
+        def guard(self_, *a, **k):
+            raise AssertionError("Calla wrote into the shared tree itself: %s" % self_)
+        with um.patch.object(CM.subprocess, "run", side_effect=fake), um.patch.object(Path, "write_text", guard):
+            c.new("fx", "static")
+            (self.sb.project("fx")).mkdir(parents=True, exist_ok=True)
+            c.write_files("fx", [{"path": "src/a.js", "content": "x"}])
+        writes = [cmd for cmd, _ in calls if cmd[5:6] == ["write"]]
+        self.assertTrue(writes and all(cmd[:6] == ["sudo", "-n", "-u", "dogan-run", "/usr/local/libexec/pin0-run", "write"] for cmd in writes))
+        self.assertTrue(any(cmd[6].endswith("src/a.js") for cmd in writes))
+
 if __name__ == "__main__":
     unittest.main()

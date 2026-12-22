@@ -42,8 +42,8 @@ t("Caddyfile: no literal addresses (filled in at install)", "@BIND@" in caddy an
 t("Caddyfile: admin API off (F2)", "admin off" in caddy)
 t("pin0-routes: applies by restart, never reload (F2)", 'systemctl", "restart"' in open(os.path.join(ROOT, "scripts", "frontdoor", "pin0-routes")).read())
 rc = os.path.join(tmp, "run.json"); sbx = os.path.join(tmp, "sbx"); os.makedirs(os.path.join(sbx, "projects", "pong")); os.makedirs(os.path.join(sbx, "toolchain", "node", "bin"))
-json.dump({"sandbox": sbx, "run_uid": os.getuid()}, open(rc, "w")); os.environ["PIN0_RUN_CONF"] = rc
-ld2 = importlib.machinery.SourceFileLoader("pin0run", os.path.join(ROOT, "scripts", "frontdoor", "pin0-run")); sp2 = importlib.util.spec_from_loader("pin0run", ld2); RN = importlib.util.module_from_spec(sp2); ld2.exec_module(RN)
+json.dump({"sandbox": sbx, "run_uid": os.getuid()}, open(rc, "w"))
+ld2 = importlib.machinery.SourceFileLoader("pin0run", os.path.join(ROOT, "scripts", "frontdoor", "pin0-run")); sp2 = importlib.util.spec_from_loader("pin0run", ld2); RN = importlib.util.module_from_spec(sp2); ld2.exec_module(RN); RN.CONF = rc
 def refused(args):
     try: RN.main(args); return False
     except RN.Refused: return True
@@ -53,6 +53,21 @@ t("runner: refuses a tool that is not node/npm/npx/python", refused(["exec", os.
 t("runner: refuses environment keys outside the list", refused(["exec", os.path.join(sbx, "projects", "pong"), "--env", "LD_PRELOAD=/x", "--", npm]))
 t("runner: refuses a non-loopback static bind", refused(["serve", os.path.join(sbx, "run-logs", "l"), os.path.join(sbx, "projects", "pong"), "0.0.0.0", "8500", "127.0.0.1"]))
 t("runner: refuses to stop a process of another account", refused(["kill", "1"]) if os.getuid() != 0 else True)
+json.dump({"sandbox": sbx, "run_uid": os.getuid() + 1}, open(rc, "w"))
+import io as _io
+json.dump({"sandbox": sbx, "run_uid": os.getuid()}, open(rc, "w"))
+outside = os.path.join(tmp, "outside"); os.makedirs(outside); os.symlink(outside, os.path.join(sbx, "projects", "pong", "lnk"))
+_old = sys.stdin; sys.stdin = type("S", (), {"buffer": _io.BytesIO(b"x")})()
+t("runner write: refuses a path that resolves outside projects/ through a symlinked folder", refused(["write", os.path.join(sbx, "projects", "pong", "lnk", "f.txt")]) and not os.listdir(outside))
+os.symlink(os.path.join(outside, "t.txt"), os.path.join(sbx, "projects", "pong", "last"))
+sys.stdin = type("S", (), {"buffer": _io.BytesIO(b"x")})()
+try: RN.main(["write", os.path.join(sbx, "projects", "pong", "last")]); lw = False
+except (RN.Refused, OSError): lw = True
+t("runner write: refuses a symlink as the final name", lw and not os.path.exists(os.path.join(outside, "t.txt")))
+sys.stdin = type("S", (), {"buffer": _io.BytesIO(b"hello")})()
+RN.main(["write", os.path.join(sbx, "projects", "pong", "src", "a.js")]); sys.stdin = _old
+t("runner write: writes inside projects/", open(os.path.join(sbx, "projects", "pong", "src", "a.js")).read() == "hello")
+t("runner: config path is hard-coded, isolated python", open(os.path.join(ROOT, "scripts", "frontdoor", "pin0-run")).readline().strip() == "#!/usr/bin/python3 -I" and "PIN0_RUN_CONF" not in open(os.path.join(ROOT, "scripts", "frontdoor", "pin0-run")).read())
 json.dump({"sandbox": sbx, "run_uid": os.getuid() + 1}, open(rc, "w"))
 t("runner: refuses to run as any account but the build account", refused(["kill", "1"]))
 srv = open(os.path.join(ROOT, "web", "server.py")).read()

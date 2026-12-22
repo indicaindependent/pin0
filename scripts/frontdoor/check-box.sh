@@ -16,4 +16,21 @@ systemctl is-active --quiet caddy && p "caddy.service is running" || f "caddy.se
 B="$(python3 -c 'import json;print(json.load(open("/etc/pin0/frontdoor.json"))["bind"])' 2>/dev/null)"
 hc=$(curl -sk -o /dev/null -w '%{http_code}' -m 10 --resolve "pin0.home.arpa:443:$B" https://pin0.home.arpa/ 2>/dev/null)
 case "$hc" in 200|302|403) p "front door answers on 443 (HTTP $hc)";; *) f "front door answers on 443 (got '$hc')";; esac
+# F1b race: build code swaps projects/racetest/src for a symlink into Calla's home while Calla writes 200 times.
+DH="$(getent passwd "$DOGAN" | cut -d: -f6)"; SB="$(python3 -c 'import json;print(json.load(open("/etc/pin0/run.json"))["sandbox"])')"; PY="${DOGAN_PY:-$DH/venv/bin/python}"
+if [ -x "$PY" ]; then
+  sudo -u "$RUN" mkdir -p "$SB/projects/racetest/src"
+  sudo -u "$RUN" bash -c "end=\$((SECONDS+40)); while [ \$SECONDS -lt \$end ]; do rm -rf '$SB/projects/racetest/src'; ln -s '$DH' '$SB/projects/racetest/src'; rm -f '$SB/projects/racetest/src'; mkdir '$SB/projects/racetest/src'; done" & SW=$!
+  sudo -u "$DOGAN" "$PY" - "$SB" "$RUN" <<'PYEOF' >/dev/null 2>&1
+import sys; from pin0_dogans.sandbox import Sandbox; from pin0_dogans.calla import Calla
+sb = Sandbox(sys.argv[1]); c = Calla(sb, {"run_as": sys.argv[2], "runner": "/usr/local/libexec/pin0-run", "publish_bind": "127.0.0.1", "publish_ports": [8500, 8509], "allow": ["127.0.0.1"]})
+for i in range(200):
+    try: c.write_files("racetest", [{"path": "src/race-canary-%d.txt" % i, "content": "x"}])
+    except Exception: pass
+PYEOF
+  kill $SW 2>/dev/null; wait $SW 2>/dev/null
+  n=$(find "$DH" -maxdepth 2 -name 'race-canary-*' 2>/dev/null | wc -l)
+  [ "$n" = 0 ] && p "race: 0 of 200 writes landed in $DOGAN's home" || f "race: $n writes landed in $DOGAN's home"
+  rm -rf "$SB/projects/racetest"; find "$DH" -maxdepth 2 -name 'race-canary-*' -delete 2>/dev/null
+else f "race test needs Calla's python at $PY (set DOGAN_PY)"; fi
 echo "$ok passed, $bad failed"; [ "$bad" = 0 ]

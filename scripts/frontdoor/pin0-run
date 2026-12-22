@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/python3 -I
 """Pin 0 Build add-on runner. Calla (account dogan) may run exactly this program as the account dogan-run, through one
 sudoers line written by install.sh. dogan-run cannot read the handoff key, Calla's home or its config, so code that a
 build or a published app runs cannot sign requests to Calla. Root never runs build code.
@@ -6,13 +6,14 @@ build or a published app runs cannot sign requests to Calla. Root never runs bui
   pin0-run exec  <cwd> [--env K=V ...] -- <exe> [args...]           run a tool, wait, pass its exit code through
   pin0-run spawn <log> <cwd> [--env K=V ...] -- <exe> [args...]     start an app detached, print its process id
   pin0-run serve <log> <root> <bind> <port> <allow>                 start the static file server detached, print its pid
+  pin0-run write <path>                                             write stdin to a file in projects/ (no symlink at the end)
   pin0-run kill  <pid>                                              stop an app this account started
 
 Every path is checked against /etc/pin0/run.json (root-owned): cwd and the static root must be inside the sandbox's
 projects folder, logs inside its run-logs folder, and the tool must be one of the sandbox's node/npm/npx/python."""
 import json, os, re, signal, sys
 
-CONF = os.environ.get("PIN0_RUN_CONF", "/etc/pin0/run.json")
+CONF = "/etc/pin0/run.json"   # root-owned; never from the environment
 ENV_KEY = re.compile(r"^(HOST|PORT|NODE_ENV|npm_config_[a-z_]+)$")
 SERVE = "/usr/local/libexec/pin0-serve.py"
 
@@ -80,6 +81,15 @@ def main(argv):
         root = inside(root, c["projects"])
         if bind not in ("127.0.0.1", "::1") or not port.isdigit() or not re.fullmatch(r"[0-9a-fA-F.:,]{1,200}", allow): raise Refused("bad serve arguments")
         return detach(c, log, root, ["/usr/bin/python3", SERVE, "--root", root, "--bind", bind, "--port", port, "--allow", allow], env_for(c, []))
+    if op == "write":   # F1b: Calla's writes into projects/ happen as this account, never as Calla's
+        if len(args) != 1: raise Refused("write needs one path")
+        dest = os.path.abspath(args[0]); parent = os.path.dirname(dest)
+        inside(dest, c["projects"]); os.makedirs(parent, mode=0o2775, exist_ok=True); inside(parent, c["projects"])
+        data = sys.stdin.buffer.read(2_000_001)
+        if len(data) > 2_000_000: raise Refused("file too large")
+        fd = os.open(dest, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o664)
+        with os.fdopen(fd, "wb") as f: f.write(data)
+        return 0
     if op == "kill":
         if len(args) != 1 or not args[0].isdigit(): raise Refused("kill needs a pid")
         pid = int(args[0])
