@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.5.1 "Top bar"
+- **One top bar on every page.** Chat and Build an app share a bar with Back and Forward, links to Chat and Build, a model light (off, loading, ready, card busy), **Mount model** and **Sign out**.
+- **Mount model.** Loads Pin 0's model from any page with one click, so you never have to send a "hi" in chat first. The light follows it until it is ready.
+- **Check status and reset.** When the GPU looks busy, the page checks what is really on the graphics card and tells you which case it is: a leftover copy of Pin 0's own model (press **Reset**, then it mounts the model), another program such as ComfyUI (wait the time shown and it checks again by itself), or free (press Mount model). It runs on its own when a "GPU busy" message appears. Reset only ever stops Pin 0's own model processes (same account, `llama-server` on ports 8091/8092 that this page did not start), never another program.
+- **No leftover model after a switch.** When the page starts it stops any leftover copy of Pin 0's model from an earlier page, so a switch never leaves the card full.
+
 ## v1.5.0 "Real apps"
 - **Build makes the actual app you describe.** Pin 0 Dogans 0.4.0: a full builder brief for Pin 0's model, a pinned offline library shelf (Phaser, three.js, Matter.js, Chart.js, d3, Howler, marked, DOMPurify, confetti, ws), saved data and live WebSockets for apps with a server, one confirm to build and publish, one automatic fix when a build fails, and a **Change it** box on every app to keep improving it by chat.
 - **Build wakes the model itself.** Pin 0 loads its model only for chats and unloads it when idle, so the first Draft used to fail. The page now loads the model before Draft and Change it (same GPU check as a chat; a plain message if the GPU is busy), starts loading it when you confirm a build, and keeps it from unloading while Build is working.
