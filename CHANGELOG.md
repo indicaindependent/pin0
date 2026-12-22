@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.5.2 "My Apps"
+- **My Apps in the top bar.** A My Apps tab on every page lists every app you have built, with a LIVE badge, an Open button and the full address of each published app, so the address no longer only flashes in the result box. Apps that are not published link back to Build. The list refreshes every 10 seconds, so a new publish or change shows up on its own.
+
 ## v1.5.1 "Top bar"
 - **One top bar on every page.** Chat and Build an app share a bar with Back and Forward, links to Chat and Build, a model light (off, loading, ready, card busy), **Mount model** and **Sign out**.
 - **Mount model.** Loads Pin 0's model from any page with one click, so you never have to send a "hi" in chat first. The light follows it until it is ready.
