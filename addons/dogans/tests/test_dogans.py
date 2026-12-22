@@ -78,7 +78,8 @@ class TestWeb(Base):
         self.assertTrue(d["strong"])
         st, r, _ = req("POST", "/api/confirm", {"id": d["id"]}); self.assertEqual(st, 403)   # model draft needs the passphrase
         st, d, _ = req("POST", "/api/draft", {"project": "demo", "prompt": "a heading"})
-        st, r, _ = req("POST", "/api/confirm", {"id": d["id"], "p": "a long passphrase"}); self.assertIn("wrote 1", r["result"])
+        st, r, _ = req("POST", "/api/confirm", {"id": d["id"], "p": "a long passphrase"})   # 1.5: an old static project moves onto the kit, so it needs npm
+        self.assertIn("drafted", (self.sb.project("demo") / "index.html").read_text()); self.assertIn("npm is not installed", r.get("error", "") + r.get("result", ""))
         st, t, _ = req("POST", "/api/propose", {"action": "delete", "args": {"project": "demo"}})
         st, r, _ = req("POST", "/api/confirm", {"id": t["id"], "p": "bad"}); self.assertEqual(st, 403); self.assertTrue(self.sb.project("demo").exists())
         st, t, _ = req("POST", "/api/propose", {"action": "delete", "args": {"project": "demo"}})
@@ -228,7 +229,7 @@ class TestP1(Base):
         self.assertEqual(json.loads(rf.read_text()), {"good": 8500})
     def test_three_steps_no_template_choice(self):
         js = web.JS if isinstance(web.JS, str) else web.JS.decode(); html = web.HTML.decode()
-        self.assertIn("1. Describe it", html); self.assertIn("2. Build it", html); self.assertIn("3. Publish", html)
+        self.assertIn("1. Describe it", html); self.assertIn("2. Build and publish", html); self.assertIn("3. Your apps", html); self.assertIn("/api/revise", js)
         self.assertNotIn('id="nt"', html); self.assertNotIn("Install deps", js); self.assertNotIn("Hosts line", js)
 
 class TestReadOp(Base):

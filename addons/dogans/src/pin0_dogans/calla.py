@@ -1,5 +1,5 @@
 """Calla: real projects in the sandbox. Create, write, install, build, publish locally, stop."""
-import ipaddress, json, re, os, signal, socket, struct, subprocess, sys, time, urllib.request
+import ipaddress, json, re, os, signal, socket, struct, subprocess, sys, time, urllib.error, urllib.request
 
 def listen_addrs(port):
     """Addresses with a LISTEN socket on this port, read from /proc/net/tcp and tcp6."""
@@ -33,6 +33,35 @@ MAX_FILE = 512 * 1024
 KIT_PATH = re.compile(r"(index\.html|api\.js|src/[A-Za-z0-9._/-]+|public/[A-Za-z0-9._/-]+)")   # what a draft may write into the kit
 STOP = set("a an the me my i we make build create please simple small little for with and of to want need some that this can you".split())
 ROUTE_NAME = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?")   # what the front door accepts; other names are skipped, never break all routes
+
+SYSMSG = """You are Pin 0's app builder. You write complete, working web apps into a fixed kit. Never a placeholder, never "edit this to begin".
+THE KIT (already there, never write these): package.json, package-lock.json, server.js, vite.config.js. Vite 5 builds it; Node serves it.
+YOU WRITE: index.html (must load <script type="module" src="/src/main.js">), src/main.js, src/style.css, more files under src/ or public/, and optionally api.js. At most 16 files.
+LIBRARIES, already installed offline. Import ONLY these by bare name, plus browser built-ins. No CDNs, no other packages, no TypeScript, no JSX:
+- phaser (3.90): 2D games. import Phaser from 'phaser'
+- three (0.180): 3D. import * as THREE from 'three'; addons: import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+- matter-js (0.20): 2D physics. import Matter from 'matter-js'
+- chart.js (4.5): charts. import Chart from 'chart.js/auto'
+- d3 (7.9): data viz. import * as d3 from 'd3'
+- howler (2.2): sound. import { Howl } from 'howler'
+- marked (16) + dompurify (3): markdown. import { marked } from 'marked'; import DOMPurify from 'dompurify'
+- canvas-confetti: import confetti from 'canvas-confetti'
+Plain canvas/DOM/Web Audio is fine for simple things (a pong game needs no library).
+SERVER (optional api.js), runs in Node 18+ with the same libraries:
+  export default async function (req, res, url, ctx) { ... }  answers every /api/* request with Node's http objects.
+  ctx.store.get(key, default) / ctx.store.set(key, value) / ctx.store.all(): saved JSON that survives restarts.
+  ctx.readBody(req) -> parsed JSON body; ctx.json(res, status, obj) sends JSON.
+  export function socket(ws, req, ctx) { ... }  handles live WebSocket clients on /ws (chat, multiplayer). ctx.broadcast(msg, exceptWs) sends to everyone.
+  In the browser connect with: new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws')
+Keep everything in the app; no external services or API keys. Make it look good: dark theme, readable, works with keyboard and touch where it makes sense.
+REPLY FORMAT, nothing else (no JSON, no explanations):
+=== FILE: index.html ===
+...complete file...
+=== END ===
+=== FILE: src/main.js ===
+...complete file...
+=== END ===
+"""
 
 class Calla:
     def __init__(self, sb, conf):
@@ -121,8 +150,9 @@ class Calla:
             name, n = "%s-%d" % (base, n), n + 1
         return name
 
-    def make(self, name, files, ticket=None):
-        """Step 2, one confirm: kit + drafted files, offline install, build, smoke check (the page must answer 200)."""
+    def make(self, name, files, ticket=None, model_url=None, publish=True, opener=urllib.request.urlopen):
+        """Step 2, one confirm: kit + drafted files, offline install, build, smoke check (HTTP 200), then publish
+        (or restart the live app with the change). One automatic fix: a failed build goes back to the model once."""
         if not ROUTE_NAME.fullmatch(name or ""):
             raise Refused("name must be lowercase letters, digits and dashes: %s" % name)
         bad = [f["path"] for f in files if not KIT_PATH.fullmatch(f["path"]) or ".." in f["path"]]
@@ -130,19 +160,41 @@ class Calla:
             raise Refused("the kit only takes index.html, api.js, src/ and public/ files: %s" % ", ".join(bad))
         if not self.sb.project(name).exists():
             self.new(name, "kit")
-        wrote = self.write_files(name, files)
-        p, steps = self.sb.project(name), []
+        elif self._meta(name).get("template") != "kit":   # an older static/vite/express project: move it onto the kit
+            for rel, txt in TEMPLATES["kit"].items():
+                if rel not in ("index.html", "src/main.js", "src/style.css"): self._put(self.sb.project(name) / rel, txt)
+            m = self._meta(name); m["template"] = "kit"; self._save_meta(name, m)
+        wrote, notes = self.write_files(name, files), []
+        for attempt in (1, 2):
+            failed = self._check(name, ticket)
+            if not failed: break
+            label, rc, out = failed
+            if attempt == 2 or not model_url:
+                return "%s failed (rc=%s), nothing published:\n%s" % (label, rc, out[-1500:])
+            try:
+                fix = self.draft(name, "", model_url, opener, current=self.project_files(name), error="%s failed:\n%s" % (label, out))
+            except Refused as e:
+                return "%s failed (rc=%s) and the automatic fix failed (%s), nothing published:\n%s" % (label, rc, e, out[-1500:])
+            notes.append("automatic fix: " + self.write_files(name, fix)); files = files + fix
+        m = self._meta(name); m["files"] = sorted(set((m.get("files") or []) + [f["path"] for f in files])); self._save_meta(name, m)
+        self.sb.log(ticket=ticket, action="make", project=name, files=[f["path"] for f in files])
+        head = "built %s: %s; dependencies from the offline kit cache, build ok, smoke check: HTTP 200." % (name, wrote)
+        if notes: head += "\n" + "\n".join(notes)
+        if not publish:
+            return head + "\nNext: 3. Publish."
+        if self._live(name):
+            self.stop(name, ticket)
+        return head + "\n" + self.publish(name, ticket)
+
+    def _check(self, name, ticket):
+        p = self.sb.project(name)
         checks = [("install", lambda: self.install(name, ticket)), ("build", lambda: self.build(name, ticket))]
         if self._get(p / "server.js"):
             checks.append(("smoke check", lambda: self.sb.run(["node", "server.js"], p, ticket, extra_env={"NODE_ENV": "smoke"})))
         for label, fn in checks:
             rc, out = fn()
-            if rc != 0:
-                return "%s failed (rc=%s), nothing published:\n%s" % (label, rc, out[-1500:])
-            steps.append(label)
-        self.sb.log(action="make", project=name, files=[f["path"] for f in files])
-        tail = "dependencies from the offline kit cache, build ok, smoke check: HTTP 200" if "smoke check" in steps else "static site, nothing to install or check"
-        return "built %s: %s; %s.\nNext: 3. Publish." % (name, wrote, tail)
+            if rc != 0: return label, rc, out
+        return None
 
     def build(self, name, ticket=None):
         p = self.sb.project(name)
@@ -254,20 +306,59 @@ class Calla:
         self.sb.log(ticket=ticket, action="stop", project=name)
         return "stopped" if pid else "was not running"
 
-    def draft(self, name, prompt, model_url, opener=urllib.request.urlopen):
-        """Ask the local model for files. Returns a proposal only; nothing is written here."""
-        sysmsg = ("You fill in a small web app kit: Vite, plain JavaScript and CSS, no frameworks, no packages. "
-                  "Reply with JSON only: {\"files\":[{\"path\":\"relative/path\",\"content\":\"...\"}]}. "
-                  "Allowed paths: index.html (it must load /src/main.js with type=module), src/main.js, src/style.css, other files under src/ or public/, "
-                  "and optionally api.js for server endpoints: export default async function (req, res, url) answering /api/* with Node's http objects only. "
-                  "Never write package.json or any config file. At most 8 files.")
-        body = json.dumps({"messages": [{"role": "system", "content": sysmsg}, {"role": "user", "content": prompt}],
-                           "temperature": 0.2, "max_tokens": 4000}).encode()
-        r = opener(urllib.request.Request(model_url, data=body, headers={"Content-Type": "application/json"}), timeout=300)
-        txt = json.loads(r.read())["choices"][0]["message"]["content"]
-        s, e = txt.find("{"), txt.rfind("}")
-        files = json.loads(txt[s:e + 1])["files"][:8]
-        clean = [{"path": str(f["path"]), "content": str(f["content"])} for f in files if KIT_PATH.fullmatch(str(f["path"])) and ".." not in str(f["path"])]
+    def project_files(self, name):
+        """The app's own files (what a draft may change), read as the build account. Used by Change it."""
+        p, out = self.sb.project(name), []
+        paths = self._meta(name).get("files") or []
+        for rel in list(dict.fromkeys(paths + ["index.html", "src/main.js", "src/style.css", "api.js"])):
+            if not KIT_PATH.fullmatch(rel) or ".." in rel: continue
+            t = self._get(p / rel)
+            if t is not None and len(t) <= 60000: out.append({"path": rel, "content": t})
+        return out
+
+    def _ask(self, model_url, messages, opener):
+        last = None
+        for mt in (12000, 6000, 3000):   # the local model's context may be small: step down instead of failing
+            body = json.dumps({"messages": messages, "temperature": 0.2, "max_tokens": mt,
+                               "chat_template_kwargs": {"reasoning_effort": "low"}}).encode()
+            try:
+                r = opener(urllib.request.Request(model_url, data=body, headers={"Content-Type": "application/json"}), timeout=600)
+                return json.loads(r.read())["choices"][0]["message"]["content"] or ""
+            except urllib.error.HTTPError as e:
+                last = "HTTP %s" % e.code
+            except (urllib.error.URLError, OSError) as e:
+                raise Refused("Pin 0's model did not answer at %s (%s). Is the Pin 0 page running?" % (model_url, getattr(e, "reason", e)))
+        raise Refused("Pin 0's model refused the request (%s); try a shorter description" % last)
+
+    @staticmethod
+    def parse_files(txt):
+        """Files from a model reply: FILE blocks (preferred, safe for code) or the older JSON form."""
+        files = []
+        for m in re.finditer(r"^=== FILE: *([^\n=]+?) *===[ \t]*\n(.*?)^=== END(?: FILE)? *===", txt, re.S | re.M):
+            body = re.sub(r"\A```[A-Za-z0-9]*\n", "", m.group(2)); body = re.sub(r"\n```[ \t]*\n?\Z", "\n", body)
+            files.append({"path": m.group(1).strip().lstrip("/").removeprefix("./"), "content": body})
+        if not files:
+            s, e = txt.find("{"), txt.rfind("}")
+            try: files = [{"path": str(f["path"]).lstrip("/"), "content": str(f["content"])} for f in json.loads(txt[s:e + 1])["files"]]
+            except (ValueError, KeyError, TypeError): files = []
+        return files
+
+    def draft(self, name, prompt, model_url, opener=urllib.request.urlopen, current=None, error=None):
+        """Ask Pin 0's model for files. Returns a proposal only; nothing is written here.
+        current: the app's files now (Change it); error: a failed build's output (one automatic fix)."""
+        msgs = [{"role": "system", "content": SYSMSG}]
+        if current:
+            have = "\n".join("=== FILE: %s ===\n%s\n=== END ===" % (f["path"], f["content"]) for f in current)
+            msgs.append({"role": "user", "content": "The app's files now:\n" + have})
+        if error:
+            ask = "The build failed with this output. Fix it and return every file you change, complete:\n" + error[-3000:]
+        elif current:
+            ask = "Change the app: " + prompt + "\nReturn only the files you change or add, each one complete."
+        else:
+            ask = "Build this app: " + prompt + "\nMake it complete and working, not a placeholder."
+        msgs.append({"role": "user", "content": ask})
+        files = self.parse_files(self._ask(model_url, msgs, opener))[:16]
+        clean = [f for f in files if KIT_PATH.fullmatch(f["path"]) and ".." not in f["path"]]
         if not clean:
             raise Refused("the model returned no files the kit can use; try describing it again")
         for f in clean:

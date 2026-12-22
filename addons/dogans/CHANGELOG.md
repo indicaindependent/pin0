@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0 "Real apps"
+- **Drafts are real apps, not a starter page.** Pin 0's model gets a full builder brief and writes the whole app (up to 16 files) in a code-safe FILE-block format; the older JSON form still parses. A model with a small context steps down 12000 > 6000 > 3000 tokens instead of failing, and an unreachable model is reported plainly.
+- **A library shelf, installed offline:** Phaser 3.90 (2D games), three.js 0.180 with its addons (3D), Matter.js (physics), Chart.js, d3, Howler (sound), marked + DOMPurify (markdown), canvas-confetti, and ws. All pinned in the kit and installed with `npm ci --offline` from the 1.5.0 kit cache.
+- **Saved data and live apps:** `api.js` gets `ctx.store` (JSON that survives restarts), `ctx.readBody` and `ctx.json`; exporting `socket(ws, req, ctx)` turns on WebSockets at `/ws` with `ctx.broadcast` (chat, multiplayer).
+- **Two steps:** Describe it, then one passphrase confirm installs, builds, smoke-checks and publishes (or restarts the live app). If the build fails, the error goes back to the model once for a fix; a second failure stops with nothing published.
+- **Change it:** every app has a box to tell Pin 0 what to change. The model sees the app's current files, the change comes back for your OK, and one confirm puts it live at the same address with its saved data.
+- Older static, vite or express projects move onto the kit the first time you change them.
+
 ## 0.3.0
 - **One built-in kit** replaces the static, vite and express templates in Build: Vite plus a tiny Node server (`server.js` serves the build and, only if `api.js` exists, `/api/*`). Its dependencies install with `npm ci --offline` from a pinned, hash-checked cache; nothing is fetched at build time.
 - **Three steps**: describe it (the model drafts kit files, name made from the description), build it (one passphrase confirm: write, offline install, build, smoke check that the page answers 200), publish.

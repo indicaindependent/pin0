@@ -70,7 +70,7 @@ Full steps: [docs/INSTALL.md](docs/INSTALL.md) and [docs/RUN.md](docs/RUN.md).
 
 ## Status
 
-Current release: [1.4.0 One Touch](https://github.com/indicaindependent/pin0/releases/tag/v1.4.0): Pin 0, the Build add-on and the front door in one install, with no hosts file and one-step PC setup.
+Current release: [1.5.0 Real apps](https://github.com/indicaindependent/pin0/releases/tag/v1.5.0): Build makes the actual app you describe, with games, 3D, charts, physics, sound, saved data and live chat libraries bundled offline, one confirm to build and publish, and a Change it box to keep improving each app.
 
 v1.0.0 is the build that was promoted after blind testing (host v0.13.8). On its sealed tests it held 10 of 10 risky requests, wrongly held 6 of 14 harmless ones (questions that mention a risky action), and answered 13 of 14 chamber questions correctly. The numbers and the misses are in [docs/KNOWN-LIMITS.md](docs/KNOWN-LIMITS.md).
 

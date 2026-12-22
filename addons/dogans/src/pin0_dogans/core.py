@@ -11,7 +11,7 @@ def execute(t, sb, conf, calla=None):
     if a == "new":
         return calla.new(g["project"], g["template"])
     if a == "make":
-        return calla.make(g["project"], g["files"], tid)
+        return calla.make(g["project"], g["files"], tid, conf.get("model_url"), g.get("publish", True))
     if a == "write_files":
         return calla.write_files(g["project"], g["files"])
     if a == "install":

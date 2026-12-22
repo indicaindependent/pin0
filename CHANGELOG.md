@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.5.0 "Real apps"
+- **Build makes the actual app you describe.** Pin 0 Dogans 0.4.0: a full builder brief for Pin 0's model, a pinned offline library shelf (Phaser, three.js, Matter.js, Chart.js, d3, Howler, marked, DOMPurify, confetti, ws), saved data and live WebSockets for apps with a server, one confirm to build and publish, one automatic fix when a build fails, and a **Change it** box on every app to keep improving it by chat.
+- New kit cache `pin0-kit-cache-1.5.0.tgz` (release asset, checked against `KIT-CACHE.sha256`). Upgrading from 1.4.0: re-run `scripts/frontdoor/install.sh` with your flags and the new cache, then `switch.sh calla <0.4.0 venv>`; nothing changes on your PC.
+- New offline test suite `tests/run_appbuilder.py` (18 checks).
+
 ## v1.4.0 "One Touch"
 - **No hosts file, ever.** An answer-only DNS (`pin0-dns`, dnsmasq) answers home.arpa and every name under it with this machine's address and refuses everything else (no recursion, allowed PCs only). Windows sends only `*.home.arpa` lookups to it through one NRPT rule.
 - **Pin 0's own CA, limited to home.arpa.** `make-ca.sh` makes an ECDSA root and intermediate with a critical name constraint (home.arpa only, no IP addresses); Caddy signs with it instead of its unconstrained default. Trusting it cannot vouch for any other site.

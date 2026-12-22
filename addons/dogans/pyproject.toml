@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pin0-dogans"
-version = "0.3.0"
+version = "0.4.0"
 description = "Dogans for Pin 0: Calla builds and publishes web apps on your own machine. Every action waits for your click."
 readme = "README.md"
 license = {text = "Apache-2.0"}
