@@ -64,7 +64,7 @@ The Windows client for Pin 0. Pin 0 itself runs on a Linux machine on your netwo
 
 1. On the Pin 0 machine, note two things install.sh printed: its address (--bind) and the root certificate SHA-256.
 2. Start menu > Pin 0 > Connect this PC to Pin 0. Allow the administrator prompt.
-3. Type the Pin 0 machine's address, then the first 8 characters of that fingerprint.
+3. Type the Pin 0 machine's address (its --bind), then the first 8 characters of that fingerprint.
 
 Pin 0 opens at https://pin0.home.arpa, and every app you publish opens at https://<name>.apps.home.arpa.
 This PC must be one of the addresses the Pin 0 machine allows (--allow).

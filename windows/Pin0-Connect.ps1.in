@@ -50,7 +50,7 @@ function Assert-P0Root([byte[]]$Der) {
 function Invoke-P0ClientConnect {
   $srv = $Server
   if (-not $srv) { $st = Get-P0State; if ($st) { $srv = $st.server } }
-  if (-not $srv) { $srv = (Read-P0Line 'Pin 0 machine address (the --bind address, for example 192.168.1.20)').Trim() }
+  if (-not $srv) { $srv = (Read-P0Line 'Pin 0 machine address (the --bind address install.sh printed)').Trim() }
   if (-not (Test-P0Address $srv)) { throw "Not an IPv4 address: $srv" }
   $script:Pin0Dns = $srv
   $script:Pin0RootPem = Get-P0RootFromServer $srv
