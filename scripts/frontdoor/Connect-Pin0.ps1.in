@@ -1,0 +1,84 @@
+<#
+Pin 0: Connect this PC. Made for one Pin 0 install. Run it once: right-click > Run with PowerShell.
+Windows asks for administrator rights, then this script:
+  - trusts Pin 0's own root certificate. It is limited to home.arpa names, so it cannot vouch for any other site.
+  - sends only *.home.arpa lookups to the Pin 0 machine (one NRPT rule). Every other lookup is untouched.
+  - lets Firefox use the Windows certificate store, if Firefox is installed.
+It is safe to run again. To undo everything:  powershell -ExecutionPolicy Bypass -File Connect-Pin0.ps1 -Remove
+#>
+param([switch]$Remove, [switch]$Yes, [switch]$NoOpen)
+$ErrorActionPreference = 'Stop'
+$Pin0Dns = '@DNS_IP@'
+$Pin0Namespace = '.home.arpa'
+$Pin0RootSha256 = '@ROOT_SHA256@'
+$Pin0RetireThumbprints = @(@RETIRE@)
+$Pin0FirefoxPref = 'pref("security.enterprise_roots.enabled", true);'
+$Pin0RootPem = @'
+@ROOT_PEM@
+'@
+
+function Get-P0RootDer { [Convert]::FromBase64String((($Pin0RootPem -replace '-----[A-Z ]+-----', '') -replace '\s', '')) }
+function Get-P0Sha256([byte[]]$Der) { ([BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($Der)) -replace '-', '') }
+function Get-P0Thumbprint([byte[]]$Der) { (New-Object Security.Cryptography.X509Certificates.X509Certificate2(,$Der)).Thumbprint }
+function Get-P0Store { $s = New-Object Security.Cryptography.X509Certificates.X509Store('Root', 'LocalMachine'); $s.Open('ReadWrite'); $s }
+function Test-P0Trusted([string]$Thumb) { $s = Get-P0Store; try { [bool](@($s.Certificates | Where-Object { $_.Thumbprint -eq $Thumb }).Count) } finally { $s.Close() } }
+function Add-P0Trusted([byte[]]$Der) { $s = Get-P0Store; try { $s.Add((New-Object Security.Cryptography.X509Certificates.X509Certificate2(,$Der))) } finally { $s.Close() } }
+function Remove-P0Trusted([string]$Thumb) { $s = Get-P0Store; try { @($s.Certificates | Where-Object { $_.Thumbprint -eq $Thumb }) | ForEach-Object { $s.Remove($_) } } finally { $s.Close() } }
+function Get-P0Rules { @(Get-DnsClientNrptRule | Where-Object { @($_.Namespace) -contains $Pin0Namespace }) }
+function Add-P0Rule { Add-DnsClientNrptRule -Namespace $Pin0Namespace -NameServers $Pin0Dns -Comment 'Pin 0 (home.arpa only)' | Out-Null }
+function Remove-P0Rule([string]$Name) { Remove-DnsClientNrptRule -Name $Name -Force }
+function Clear-P0DnsCache { Clear-DnsClientCache }
+function Get-P0FirefoxDirs { @("$env:ProgramFiles\Mozilla Firefox", "${env:ProgramFiles(x86)}\Mozilla Firefox") | Where-Object { $_ -and (Test-Path -LiteralPath (Join-Path $_ 'firefox.exe')) } }
+function Set-P0FirefoxPref([string]$Dir) { $d = Join-Path $Dir 'defaults\pref'; New-Item -ItemType Directory -Force -Path $d | Out-Null; Set-Content -LiteralPath (Join-Path $d 'pin0-enterprise-roots.js') -Value $Pin0FirefoxPref -Encoding ASCII }
+function Remove-P0FirefoxPref([string]$Dir) { Remove-Item -LiteralPath (Join-Path $Dir 'defaults\pref\pin0-enterprise-roots.js') -ErrorAction SilentlyContinue }
+function Confirm-P0 {
+  if ($Yes) { return }
+  Write-Host "Pin 0 root certificate SHA-256: $Pin0RootSha256"
+  Write-Host 'It must match the fingerprint install.sh printed on the Pin 0 machine.'
+  if ((Read-Host 'Type YES if it matches') -ne 'YES') { throw 'Stopped. Nothing was changed.' }
+}
+
+function Invoke-P0Connect {
+  $der = Get-P0RootDer
+  if ((Get-P0Sha256 $der) -ne $Pin0RootSha256) { throw "This file's root certificate does not match its fingerprint. Download Connect-Pin0.ps1 again." }
+  Confirm-P0
+  $thumb = Get-P0Thumbprint $der
+  $did = @()
+  if (Test-P0Trusted $thumb) { $did += 'root certificate: already trusted' } else { Add-P0Trusted $der; $did += 'root certificate: trusted' }
+  foreach ($t in $Pin0RetireThumbprints) { if ($t -and $t -ne $thumb -and (Test-P0Trusted $t)) { Remove-P0Trusted $t; $did += 'old Pin 0 1.3.0 root: removed' } }
+  $keep = $null
+  foreach ($r in Get-P0Rules) {
+    if (-not $keep -and ((@($r.NameServers) -join ',') -eq $Pin0Dns)) { $keep = $r } else { Remove-P0Rule $r.Name }
+  }
+  if ($keep) { $did += 'home.arpa lookups: already sent to Pin 0' } else { Add-P0Rule; $did += 'home.arpa lookups: now sent to Pin 0' }
+  foreach ($d in Get-P0FirefoxDirs) { Set-P0FirefoxPref $d; $did += 'Firefox: uses the Windows certificate store' }
+  Clear-P0DnsCache
+  $did
+}
+
+function Invoke-P0Remove {
+  $thumb = Get-P0Thumbprint (Get-P0RootDer)
+  $did = @()
+  if (Test-P0Trusted $thumb) { Remove-P0Trusted $thumb; $did += 'root certificate: removed' }
+  foreach ($r in Get-P0Rules) { Remove-P0Rule $r.Name; $did += 'home.arpa rule: removed' }
+  foreach ($d in Get-P0FirefoxDirs) { Remove-P0FirefoxPref $d }
+  Clear-P0DnsCache
+  if ($did.Count -eq 0) { $did += 'nothing to remove' }
+  $did
+}
+
+if ($MyInvocation.InvocationName -ne '.') {
+  if ($IsWindows -eq $false) { throw 'This script is for Windows. On Linux or macOS use connect-pin0.sh.' }
+  $admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+  if (-not $admin) {
+    $a = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$PSCommandPath`"")
+    if ($Remove) { $a += '-Remove' }; if ($Yes) { $a += '-Yes' }; if ($NoOpen) { $a += '-NoOpen' }
+    Start-Process -FilePath 'powershell.exe' -Verb RunAs -ArgumentList $a
+    return
+  }
+  try {
+    if ($Remove) { Invoke-P0Remove | ForEach-Object { Write-Host $_ } }
+    else { Invoke-P0Connect | ForEach-Object { Write-Host $_ }; Write-Host 'This PC is connected to Pin 0.'; if (-not $NoOpen) { Start-Process 'https://pin0.home.arpa' } }
+  } catch { Write-Host "Pin 0: $($_.Exception.Message)" -ForegroundColor Red }
+  Read-Host 'Press Enter to close' | Out-Null
+}

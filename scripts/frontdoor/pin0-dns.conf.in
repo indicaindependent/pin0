@@ -1,0 +1,12 @@
+# Pin 0 answer-only DNS (dnsmasq), written by scripts/frontdoor/install.sh.
+# It answers home.arpa and every name under it with this machine's address, and refuses everything else:
+# no upstream servers, so no recursion and never an open resolver. Only the --allow addresses reach it (ufw).
+port=@PORT@
+listen-address=@BIND@
+bind-interfaces
+no-resolv
+no-hosts
+no-poll
+no-negcache
+address=/home.arpa/@BIND@
+local-ttl=60

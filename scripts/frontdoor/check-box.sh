@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Pin 0 front door: measure the security properties on the machine after install.sh. Run with sudo. Prints PASS/FAIL lines.
+HERE="$(cd "$(dirname "$0")" && pwd)"
 set -u
 RUN="${1:-dogan-run}"; DOGAN="${2:-dogan}"; ok=0; bad=0
 p() { echo "PASS $1"; ok=$((ok+1)); }; f() { echo "FAIL $1"; bad=$((bad+1)); }
@@ -39,4 +40,13 @@ PYEOF
   [ "$n" = 0 ] && p "race: 0 of 200 writes landed in $DOGAN's home" || f "race: $n writes landed in $DOGAN's home"
   rm -rf "$SB/projects/racetest"; find "$DH" -maxdepth 2 -name 'race-canary-*' -delete 2>/dev/null
 else f "race test needs Calla's python at $PY (set DOGAN_PY)"; fi
+# 1.4.0: names, trust and the kit
+B4="$(python3 -c 'import json;print(json.load(open("/etc/pin0/frontdoor.json"))["bind"])')"
+case "$(python3 "$HERE/dnsq.py" "$B4" 53 pong.apps.home.arpa 2>&1)" in "rcode=0 "*"a=$B4") p "DNS answers *.home.arpa with $B4";; *) f "DNS does not answer pong.apps.home.arpa with $B4";; esac
+r="$(python3 "$HERE/dnsq.py" "$B4" 53 example.com 2>&1 || true)"; case "$r" in *"rcode=5"*|*"rcode=2"*|*"rcode=3"*) p "DNS refuses names outside home.arpa ($r)";; *) f "DNS answered a name outside home.arpa: $r";; esac
+openssl x509 -in /etc/pin0/ca/root.crt -noout -ext nameConstraints 2>/dev/null | grep -q "DNS:home.arpa" && p "root CA is limited to home.arpa" || f "root CA has no home.arpa name constraint"
+[ "$(stat -c '%a %U' /etc/pin0/ca/root.key)" = "600 caddy" ] && p "root key is 0600 caddy" || f "root key is $(stat -c '%a %U' /etc/pin0/ca/root.key)"
+echo | openssl s_client -connect "$B4:443" -servername pin0.home.arpa -CAfile /etc/pin0/ca/root.crt -verify_return_error 2>/dev/null | grep -q "Verify return code: 0" && p "front door certificate chains to the Pin 0 root" || f "front door certificate does not chain to the Pin 0 root"
+[ -s /etc/caddy/pub/connect/Connect-Pin0.ps1 ] && p "Connect-Pin0.ps1 is published" || f "Connect-Pin0.ps1 is missing"
+[ -d "$SBR/kit-cache" ] && p "kit cache installed" || f "kit cache missing (install.sh --kit-cache pin0-kit-cache-*.tgz)"
 echo "$ok passed, $bad failed"; [ "$bad" = 0 ]

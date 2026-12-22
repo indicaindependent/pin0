@@ -128,7 +128,7 @@ HTML=b'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="
 <label for="an">Set name</label><input id="an" autocomplete="off" pattern="[a-z0-9][a-z0-9-]{0,39}" placeholder="lowercase-and-dashes">
 <label for="ap">Passphrase (asked again for every change)</label><input id="ap" type="password" autocomplete="current-password">
 <div class="row"><button id="ai" type="button">Install</button><button id="as" type="button">Self-test</button><button id="aw" type="button">Switch</button><button id="ar" type="button">Roll back</button></div>
-<pre id="ao"></pre></section></div></main><script src="/app.js"></script></body></html>'''
+<pre id="ao"></pre></section></div><section id="cn" hidden><h2>Connect this PC</h2><p id="cnm">Not connected yet: run the one-time script on this PC, then reload.</p><p id="cnl"><a href="/connect/Connect-Pin0.ps1" download>Connect-Pin0.ps1 (Windows)</a> . <a href="/connect/connect-pin0.sh" download>connect-pin0.sh (macOS, Linux)</a></p></section></main><script src="/app.js"></script></body></html>'''
 CSS=b'''body{font:16px/1.5 system-ui,sans-serif;background:#0B1015;color:#F3F7F9;margin:0}main{max-width:44rem;margin:0 auto;padding:1.5rem}h1{color:#2DD4E8}label{display:block;margin:.5rem 0 .25rem}input{width:100%;box-sizing:border-box;padding:.6rem;background:#fff;color:#000;border:1px solid #2DD4E8}button{margin-top:.6rem;padding:.6rem 1rem;background:#F5A524;color:#0B1015;border:0;font-weight:600;cursor:pointer}#log div{margin:.6rem 0;padding:.5rem .7rem;white-space:pre-wrap;border-left:3px solid #2DD4E8}#log .u{border-color:#F5A524}#st,#lm{color:#F5A524}#asm{margin-top:2rem;border-top:1px solid #2B3A48;padding-top:1rem}table{border-collapse:collapse;width:100%;margin:.75rem 0;font-size:.9rem}th,td{border:1px solid #2B3A48;padding:.3rem .4rem;text-align:left}.flag{font-weight:700;text-decoration:underline}.row{display:flex;flex-wrap:wrap;gap:.5rem;margin:.75rem 0}pre{white-space:pre-wrap;background:#0F161D;padding:.6rem;max-height:20rem;overflow:auto}'''
 JS=b'''const $=i=>document.getElementById(i);const add=(c,t)=>{const d=document.createElement('div');d.className=c;d.textContent=t;$('log').appendChild(d);d.scrollIntoView()};
 async function api(path,body){const r=await fetch(path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,credentials:'same-origin'});let j={};try{j=await r.json()}catch(e){}return{s:r.status,j}}
@@ -154,7 +154,8 @@ if(r.s===401){location.reload();return}say(r.j.error||r.j.msg||r.j.out||('Status
 $('ai').onclick=()=>{if(!PK){say('Check the packs first.');return}act('install',{packs:PK})};
 $('as').onclick=()=>{say('Self-test running. Chat is paused until it finishes (up to five minutes).');act('selftest')};
 $('aw').onclick=()=>act('switch');$('ar').onclick=()=>act('rollback');
-api('/api/me').then(r=>{if(r.s===200){show(true);asmState();if(r.j&&r.j.build)$('bl').hidden=false}});'''
+function p0connect(){$('cn').hidden=false;fetch('https://connect.home.arpa/ok',{cache:'no-store'}).then(x=>{if(x.ok){$('cnm').textContent='This PC is connected: home.arpa names and the padlock work.';$('cnl').hidden=true}}).catch(()=>{})}
+api('/api/me').then(r=>{if(r.s===200){show(true);asmState();if(r.j&&r.j.build)$('bl').hidden=false;if(r.j&&r.j.connect)p0connect()}});'''
 class H(BaseHTTPRequestHandler):
     server_version='pin0'; sys_version=''; timeout=15
     def log_message(self,*a): pass
@@ -162,7 +163,7 @@ class H(BaseHTTPRequestHandler):
     def send(self,code,body=b'',ctype='application/json',extra=()):
         self.send_response(code); self.send_header('Content-Type',ctype); self.send_header('Content-Length',str(len(body)))
         self.send_header('Cache-Control','no-store'); self.send_header('X-Content-Type-Options','nosniff')
-        self.send_header('Content-Security-Policy',"default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
+        self.send_header('Content-Security-Policy',"default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self' https://connect.home.arpa; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
         for k,v in extra: self.send_header(k,v)
         self.end_headers(); self.wfile.write(body)
     def sid(self):
@@ -189,7 +190,7 @@ class H(BaseHTTPRequestHandler):
         if p=='/': return self.send(200,HTML,'text/html; charset=utf-8')
         if p=='/app.css': return self.send(200,CSS,'text/css')
         if p=='/app.js': return self.send(200,JS,'application/javascript')
-        if p=='/api/me': return self.send(200 if self.sess() else 401,json.dumps({'build':BUILD_ON}).encode())
+        if p=='/api/me': return self.send(200 if self.sess() else 401,json.dumps({'build':BUILD_ON,'connect':os.path.exists(os.environ.get('PIN0_CONNECT_DIR','/etc/caddy/pub/connect')+'/Connect-Pin0.ps1')}).encode())
         if p in ('/build','/build/app.css','/build/app.js'):
             if not (BUILD_ON and self.sess()): return self.send(302,b'',extra=[('Location','/')])
             u=calla_ui(); return self.send(200,*{'/build':(u[0],'text/html; charset=utf-8'),'/build/app.css':(u[1],'text/css'),'/build/app.js':(u[2],'application/javascript')}[p])

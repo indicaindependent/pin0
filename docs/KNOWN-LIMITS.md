@@ -33,3 +33,6 @@ Tested on one machine (RTX 5070 12 GB). Smaller cards will not fit gpt-oss-20b w
 3. A systemd user unit for start-on-boot.
 4. A test that install.sh catches a corrupt model download (the mismatch path is written but untested).
 - Front door: publishing or stopping an app restarts Caddy (its admin API is off by design). A restart drops open connections for about a second, so pages behind the front door can blip briefly.
+- Pin 0's intermediate certificate is valid for 5 years and the root for 10; renewing them is a re-run of `make-ca.sh` after deleting `/etc/pin0/ca`, and every PC then runs Connect-Pin0 again.
+- The kit cache holds Linux x64 (glibc) builds of esbuild and rollup. On another CPU or libc, Build falls back to a normal npm install, which needs the network.
+- connect-pin0.sh is best effort: on Linux, browsers with their own certificate store may need the root imported by hand, and the home.arpa lookup rule is printed, not applied.

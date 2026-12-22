@@ -26,3 +26,12 @@ The install adds one sudoers line, `dogan ALL=(dogan-run) NOPASSWD: /usr/local/l
 Check it on the machine: `sudo scripts/frontdoor/check-box.sh` (it also runs a 200-write race test against the shared projects folder).
 
 Before Calla's first start, run `dogan setpass` as the Build account: Calla 0.2.0 still needs its own passphrase (for its command line and for recovery) and exits with "Run dogan setpass first." without one. Test or side copies need their own throwaway passphrase.
+
+## Three steps
+
+1. **Describe it.** One box, for example "a ping pong game". Pin 0 drafts the files into the built-in kit (Vite plus a tiny Node server; no template to choose). The name is made from your description; you can change it.
+2. **Build it.** One confirm with your passphrase: Build writes the files, installs the kit's dependencies offline from the pinned cache (`pin0-kit-cache-*.tgz`, checked against `KIT-CACHE.sha256` at install), builds, and checks the page answers 200.
+3. **Publish.** One confirm: the app goes live at `https://<name>.apps.home.arpa`, with a working padlock on every connected PC, and Build shows an Open button.
+
+The kit decides on its own whether the app has a server part: if the draft includes `api.js`, requests to `/api/*` go to it. Drafts may only write `index.html`, `api.js`, `src/` and `public/`.
+

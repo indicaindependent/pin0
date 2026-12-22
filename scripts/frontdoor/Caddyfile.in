@@ -1,8 +1,22 @@
-# Pin 0 front door. Written by scripts/frontdoor/install.sh. One address, one allowed computer, Caddy's own local CA.
+# Pin 0 front door. Written by scripts/frontdoor/install.sh. One address, the allowed computers, Pin 0's own home.arpa-only CA.
 {
 	admin off
 	default_bind @BIND@
 	auto_https disable_redirects
+	skip_install_trust
+	pki {
+		ca local {
+			name "Pin 0 Local"
+			root {
+				cert /etc/pin0/ca/root.crt
+				key /etc/pin0/ca/root.key
+			}
+			intermediate {
+				cert /etc/pin0/ca/intermediate.crt
+				key /etc/pin0/ca/intermediate.key
+			}
+		}
+	}
 }
 
 (pin0_gate) {
@@ -17,7 +31,36 @@ pin0.home.arpa {
 		file_server /frontdoor-root.crt {
 			root /etc/caddy/pub
 		}
+		handle_path /connect/* {
+			root * /etc/caddy/pub/connect
+			file_server
+		}
 		reverse_proxy 127.0.0.1:@PAGEPORT@
+	}
+}
+
+# "This PC is connected" check: only answers when the name resolves AND the certificate is trusted.
+connect.home.arpa {
+	tls internal
+	route {
+		import pin0_gate
+		header Access-Control-Allow-Origin "https://pin0.home.arpa"
+		header Cache-Control "no-store"
+		respond /ok "ok" 200
+		respond 404
+	}
+}
+
+# First contact, before the PC knows the names: plain HTTP on this machine's address, allowed PCs only, the connect files only.
+http://@BIND@ {
+	route {
+		import pin0_gate
+		redir / /connect/ 302
+		handle_path /connect/* {
+			root * /etc/caddy/pub/connect
+			file_server
+		}
+		respond 404
 	}
 }
 

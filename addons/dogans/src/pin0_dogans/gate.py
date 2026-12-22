@@ -2,8 +2,8 @@
 import hashlib, hmac, json, os, re, secrets, time
 from .sandbox import Refused
 
-ACTIONS = {"node_install", "new", "write_files", "install", "build", "publish", "stop", "delete"}
-STRONG = {"node_install", "install", "build", "publish", "delete"}   # need the passphrase again
+ACTIONS = {"node_install", "new", "write_files", "make", "install", "build", "publish", "stop", "delete"}
+STRONG = {"node_install", "make", "install", "build", "publish", "delete"}   # need the passphrase again
 RISKY_FILE = re.compile(r"(^|/)(package\.json|server\.js|[^/]*\.config\.[^/]+)$")
 
 class Gate:
@@ -16,11 +16,13 @@ class Gate:
         tid = secrets.token_hex(6)
         strong = action in STRONG
         files = None
-        if action == "write_files":
+        if action in ("write_files", "make"):
             files = [{"path": f["path"], "bytes": len(f["content"].encode()), "sha256": hashlib.sha256(f["content"].encode()).hexdigest()}
                      for f in args.get("files", [])]
             strong = origin == "model" or any(RISKY_FILE.search(f["path"]) or '"scripts"' in g["content"]
                                               for f, g in zip(files, args.get("files", [])))
+        if action == "make":
+            strong = True   # model-drafted files get built and smoke-run: always the passphrase
         self.tickets[tid] = {"id": tid, "action": action, "args": args, "origin": origin, "t": time.time(),
                              "strong": strong, "files": files}
         return self.tickets[tid]

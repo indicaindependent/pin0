@@ -11,10 +11,10 @@ HTML = b'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name
 <header><p class="cat">PIN 0 . DOGAN</p><h1>Calla</h1><p class="tag">Build and publish web apps on this machine. Nothing runs until you confirm it.</p></header>
 <section id="login" class="card"><h2>Sign in</h2><form id="lf"><label for="p">Passphrase</label><input id="p" type="password" autocomplete="current-password" required><button>Sign in</button></form><p id="lm" class="note" role="status"></p></section>
 <div id="app" hidden>
-<section class="card"><h2>Projects</h2><div id="projects"></div><form id="nf" class="row"><label for="nn" class="sr">New project name</label><input id="nn" placeholder="new-project-name" pattern="[a-z0-9][a-z0-9-]{0,39}" required><label for="nt" class="sr">Template</label><select id="nt"></select><button>Create</button></form><p class="small" id="node"></p></section>
-<section class="card"><h2>Draft with Pin 0</h2><form id="df"><label for="dp">Project</label><select id="dp"></select><label for="dq">What should it do?</label><textarea id="dq" rows="4" required></textarea><button>Draft files</button></form><p class="small">The model only proposes files. You read them below and confirm before anything is written.</p></section>
-<section class="card"><h2>Waiting for you</h2><div id="tickets"></div></section>
-<section class="card"><h2>Result</h2><pre id="out" aria-live="polite"></pre></section>
+<section class="card"><h2>1. Describe it</h2><form id="df"><label for="dq">What should it be?</label><textarea id="dq" rows="3" required placeholder="a ping pong game"></textarea><label for="dn">Name</label><input id="dn" pattern="[a-z0-9]([a-z0-9-]{0,38}[a-z0-9])?" placeholder="made from your description"><button>Draft it</button></form><p class="small">Pin 0 drafts the files into the built-in kit. Nothing is written or run until you confirm step 2.</p></section>
+<section class="card"><h2>2. Build it</h2><div id="tickets"></div></section>
+<section class="card"><h2>3. Publish</h2><div id="projects"></div></section>
+<section class="card"><h2>Result</h2><pre id="out" aria-live="polite"></pre><div id="open"></div></section>
 <button id="out-btn" type="button" class="ghost">Sign out</button></div>
 </main><script src="/app.js"></script></body></html>'''
 CSS = b'''body{margin:0;background:#0B1015;color:#E9EFF5;font:18px/1.5 system-ui,sans-serif}main{max-width:52rem;margin:0 auto;padding:1.5rem}
@@ -26,26 +26,38 @@ button:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid #
 .row{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}.row input,.row select{flex:1;min-width:10rem}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .item{border-left:4px solid #4ADE80;padding:.4rem .7rem;margin:.5rem 0;background:#0F161D;border-radius:6px}.item.t{border-left-color:#F5A524}
 .badge{font:600 .75rem ui-monospace,monospace;letter-spacing:.08em;padding:.1rem .4rem;border:1px solid #2B3A48;border-radius:4px;margin-left:.4rem}
-pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0F161D;padding:.7rem;border-radius:6px;min-height:2rem}.note{color:#F5A524}'''
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0F161D;padding:.7rem;border-radius:6px;min-height:2rem}.note{color:#F5A524}a.button{display:inline-block;font:700 1rem system-ui,sans-serif;margin:.5rem .4rem 0 0;padding:.6rem 1rem;background:#4ADE80;color:#0B1015;border-radius:6px;text-decoration:none}'''
 JS = rb'''const $=i=>document.getElementById(i);function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 async function api(p,b){const r=await fetch(p,{method:b?'POST':'GET',headers:{'Content-Type':'application/json'},body:b?JSON.stringify(b):undefined,credentials:'same-origin'});let j={};try{j=await r.json()}catch(e){}return{s:r.status,j}}
+const STOP=new Set('a an the me my i we make build create please simple small little for with and of to want need some that this can you'.split(' '));
+function slug(t){const w=(t.toLowerCase().match(/[a-z0-9]+/g)||[]).filter(x=>!STOP.has(x)).slice(0,3);return(w.join('-')||'app').slice(0,36).replace(/-+$/,'')}
 function show(on){$('login').hidden=on;$('app').hidden=!on;if(on)refresh()}
+function say(t){$('out').textContent=t;$('open').replaceChildren()}
+function openLinks(t){for(const l of(t||'').split('\n')){if(l.startsWith('Open: ')){const a=el('a','button','Open '+l.slice(6));a.href=l.slice(6);a.target='_blank';a.rel='noopener';$('open').append(a)}}}
+async function propose(action,args){const r=await api('/api/propose',{action,args});say(r.j.error||'Waiting for your confirm in step 2.');refresh()}
+async function confirmT(t,pw){say('Working on it...');const r=await api('/api/confirm',{id:t.id,p:pw});say(r.j.result||r.j.error||('HTTP '+r.s));openLinks(r.j.result);refresh()}
 async function refresh(){const r=await api('/api/state');if(r.s===401){show(false);return}const s=r.j;
-$('node').textContent=s.node?('Node.js in the sandbox: '+s.node):'Node.js is not installed in the sandbox yet.';
-const P=$('projects');P.replaceChildren();if(!s.node){const b=el('button',null,'Install Node.js (LTS)');b.type='button';b.onclick=()=>propose('node_install',{});P.append(b)}
-for(const p of s.projects){const d=el('div','item');d.append(el('strong',null,p.name),el('span','badge',p.template||'?'));if(p.published)d.append(el('span','badge','LIVE '+p.published));const row=el('div','row');
-for(const [a,l] of [['install','Install deps'],['build','Build'],['publish','Publish locally'],['stop','Stop'],['delete','Delete']]){const b=el('button',a==='delete'?'ghost':null,l);b.type='button';b.onclick=()=>propose(a,{project:p.name});row.append(b)}d.append(row);P.append(d)}
-const T=$('nt');if(!T.options.length)for(const t of s.templates)T.append(el('option',null,t));const D=$('dp');D.replaceChildren();for(const p of s.projects)D.append(el('option',null,p.name));
-const K=$('tickets');K.replaceChildren();if(!s.tickets.length)K.append(el('p','small','Nothing waiting.'));
-for(const t of s.tickets){const d=el('div','item t');d.append(el('strong',null,t.action),el('span','badge',t.origin==='model'?'PROPOSED BY THE MODEL':'YOU ASKED'));
-if(t.files){const ul=el('ul');for(const f of t.files)ul.append(el('li',null,f.path+'  '+f.bytes+' bytes  sha256 '+f.sha256.slice(0,16)));d.append(ul)}
-const full=JSON.stringify(t.args,null,1);d.append(el('pre',null,full.slice(0,6000)));if(full.length>6000)d.append(el('p','note','TRUNCATED: showing 6,000 of '+full.length+' characters. Open the files list above; nothing is written until you confirm.'));const ok=el('button',null,t.strong?'Confirm (passphrase)':'Confirm');ok.type='button';ok.onclick=()=>confirmT(t);const no=el('button','ghost','Cancel');no.type='button';no.onclick=async()=>{await api('/api/cancel',{id:t.id});refresh()};d.append(ok,no);K.append(d)}}
-async function propose(action,args){const r=await api('/api/propose',{action,args});$('out').textContent=r.j.error||('Waiting for your confirm: '+action);refresh()}
-async function confirmT(t){let p=null;if(t.strong){p=prompt('Passphrase to confirm '+t.action);if(!p)return}$('out').textContent='Running '+t.action+'...';const r=await api('/api/confirm',{id:t.id,p});$('out').textContent=r.j.result||r.j.error||('HTTP '+r.s);const hl=(r.j.result||'').split('\\n').find(x=>x.startsWith('Hosts line: '));if(hl){const b=el('button','ghost','Copy hosts line');b.type='button';b.onclick=async()=>{try{await navigator.clipboard.writeText(hl.slice(12));b.textContent='Copied'}catch(e){b.textContent='Select the line above and copy it'}};$('out').append(document.createElement('br'),b)}refresh()}
-$('lf').onsubmit=async e=>{e.preventDefault();const r=await api('/api/login',{p:$('p').value});$('p').value='';if(r.s===200){$('lm').textContent='';show(true)}else $('lm').textContent=r.s===429?'Too many tries. Wait ten minutes.':'Sign in failed.'};
-$('nf').onsubmit=e=>{e.preventDefault();propose('new',{project:$('nn').value,template:$('nt').value});$('nn').value=''};
-$('df').onsubmit=async e=>{e.preventDefault();$('out').textContent='Asking the model...';const r=await api('/api/draft',{project:$('dp').value,prompt:$('dq').value});$('out').textContent=r.j.error||'Draft ready below. Read it before you confirm.';refresh()};
-$('out-btn').onclick=async()=>{await api('/api/logout',{});location.reload()};api('/api/me').then(r=>show(r.s===200));'''
+if(!$('dn').dataset.touched&&$('dq').value)$('dn').value=slug($('dq').value);
+const T=$('tickets');T.replaceChildren();if(!s.tickets.length)T.append(el('p','small','Your draft shows up here for review.'));
+for(const t of s.tickets){const d=el('div','item t');const nm=(t.args&&t.args.project)||'';d.append(el('strong',null,t.action==='make'?'Build '+nm:(t.action+' '+nm).trim()));
+if(t.files){const ul=el('ul');for(const f of t.files)ul.append(el('li',null,f.path+'  '+f.bytes+' bytes'));d.append(ul)}
+if(t.args&&t.args.files){for(const f of t.args.files.slice(0,8)){d.append(el('p','small',f.path));d.append(el('pre',null,String(f.content).slice(0,4000)))}}
+let pw=null;if(t.strong){pw=el('input');pw.type='password';pw.placeholder='Passphrase';pw.autocomplete='current-password';pw.setAttribute('aria-label','Passphrase');d.append(pw)}
+const ok=el('button',null,t.action==='make'?'2. Build it':'Confirm');ok.type='button';ok.onclick=()=>confirmT(t,pw?pw.value:undefined);
+const no=el('button','ghost','Cancel');no.type='button';no.onclick=async()=>{await api('/api/cancel',{id:t.id});refresh()};d.append(ok,no);T.append(d)}
+const P=$('projects');P.replaceChildren();
+if(!s.node){const b=el('button',null,'Install Node.js (LTS), once');b.type='button';b.onclick=()=>propose('node_install',{});P.append(el('p','small','Build needs Node.js in its sandbox first.'),b)}
+if(!s.projects.length)P.append(el('p','small','Built apps show up here.'));
+for(const p of s.projects){const name=p.name||p;const d=el('div','item');d.append(el('strong',null,name));if(p.live)d.append(el('span','badge','LIVE'));
+const pb=el('button',null,p.live?'Publish again':'3. Publish');pb.type='button';pb.onclick=()=>propose('publish',{project:name});d.append(pb);
+if(p.live){if(s.frontdoor){const a=el('a','button','Open');a.href='https://'+name+'.apps.home.arpa';a.target='_blank';a.rel='noopener';d.append(a)}const sb=el('button','ghost','Stop');sb.type='button';sb.onclick=()=>propose('stop',{project:name});d.append(sb)}
+const db=el('button','ghost','Delete');db.type='button';db.onclick=()=>propose('delete',{project:name});d.append(db);P.append(d)}}
+$('dq').addEventListener('input',()=>{if(!$('dn').dataset.touched)$('dn').value=slug($('dq').value)});
+$('dn').addEventListener('input',()=>{$('dn').dataset.touched='1'});
+$('df').onsubmit=async e=>{e.preventDefault();say('Pin 0 is drafting the files...');const r=await api('/api/draft',{prompt:$('dq').value,project:$('dn').value||undefined});say(r.j.error||'Draft ready. Review it in step 2, then build it.');refresh()};
+$('lf').onsubmit=async e=>{e.preventDefault();const r=await api('/api/login',{p:$('p').value});$('p').value='';if(r.s===200){$('lm').textContent='';show(true)}else $('lm').textContent=r.s===429?'Too many tries. Wait ten minutes.':'That passphrase did not match.'};
+$('out-btn').onclick=async()=>{await api('/api/logout',{});location.reload()};
+api('/api/me').then(r=>show(r.s===200));'''
 
 def make_handler(conf, sb, gate):
     calla = Calla(sb, conf)
@@ -96,7 +108,7 @@ def make_handler(conf, sb, gate):
             if p == "/api/state":
                 if not self.sess(): return self.send(401, {})
                 nb = sb.node_bin() / "node"
-                return self.send(200, {"projects": calla.list(), "tickets": gate.pending(), "templates": sorted(TEMPLATES),
+                return self.send(200, {"projects": calla.list(), "tickets": gate.pending(), "frontdoor": bool(calla.frontdoor_lines("x")),
                                        "node": "installed" if nb.exists() else None})
             self.send(404, {})
         def do_POST(self):
@@ -125,8 +137,9 @@ def make_handler(conf, sb, gate):
                 if p == "/api/propose":
                     return self.send(200, gate.propose(b["action"], b.get("args", {}), "operator"))
                 if p == "/api/draft":
-                    files = calla.draft(b["project"], b["prompt"], conf["model_url"])
-                    return self.send(200, gate.propose("write_files", {"project": b["project"], "files": files}, "model"))
+                    name = (b.get("project") or "").strip() or calla.suggest_name(b["prompt"])
+                    files = calla.draft(name, b["prompt"], conf["model_url"])
+                    return self.send(200, gate.propose("make", {"project": name, "files": files}, "model"))
                 if p == "/api/cancel":
                     gate.take(b["id"]); return self.send(200, {})
                 if p == "/api/confirm":

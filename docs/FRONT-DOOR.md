@@ -19,21 +19,18 @@ It installs Caddy from Caddy's official apt repository (Debian or Ubuntu with sy
 
 **Undo, one line:** `sudo scripts/frontdoor/uninstall.sh`, then start Pin 0 and Calla the old way.
 
-## On your PC (Windows, once)
+## On each PC (once): Connect this PC
 
-1. **Names.** Open Notepad **as administrator**, open `C:\Windows\System32\drivers\etc\hosts`, add this line and save:
-   ```
-   <PIN0-MACHINE-LAN-IP>  pin0.home.arpa
-   ```
-   For each app you publish, add one more line, for example `<PIN0-MACHINE-LAN-IP>  pong.apps.home.arpa` (after you publish, Build shows the exact line). The hosts file is used instead of router DNS because it works the same on every router.
-2. **Trust the front door's certificate.** Open `https://pin0.home.arpa/frontdoor-root.crt` and accept the one-time warning to download it. Check that its SHA-256 fingerprint matches the one the installer printed. Then, in PowerShell **as administrator**:
-   ```
-   certutil -addstore -f Root "$env:USERPROFILE\Downloads\frontdoor-root.crt"
-   ```
-   Chrome and Edge use this Windows store. **Firefox** keeps its own: Settings, Privacy & Security, Certificates, View Certificates, Authorities, Import, then tick "Trust this CA to identify websites". (Or set `security.enterprise_roots.enabled` to `true` in `about:config` to use the Windows store.)
-3. Open `https://pin0.home.arpa`, sign in once with your Pin 0 passphrase, and use **Build an app** from there.
+No hosts file and no certificate wizard. On the PC (it must be one of the `--allow` addresses):
 
-Only trust a certificate whose fingerprint you checked. Anyone holding that CA's private key (it stays on the Pin 0 machine, readable by root and Caddy only) could impersonate sites to your PC.
+1. Open `http://<PIN0-MACHINE-LAN-IP>/` (the address you gave `--bind`). It shows **Connect this PC** and the root fingerprint.
+2. Download **Connect-Pin0.ps1**, right-click it, choose **Run with PowerShell**, allow the administrator prompt. Check the fingerprint it shows against the one `install.sh` printed, type YES.
+
+The script trusts Pin 0's own root (limited to home.arpa names, so it cannot vouch for any other site), sends only `*.home.arpa` lookups to the Pin 0 machine through one Windows NRPT rule, lets Firefox use the Windows certificate store, and opens https://pin0.home.arpa. Every app you publish then works at `https://<name>.apps.home.arpa` with no further step. It is safe to run again; `-Remove` undoes it. If the PC trusted the 1.3.0 front door's root, the script removes that one.
+
+macOS and Linux: `sudo sh connect-pin0.sh` from the same page (best effort; on Linux it trusts the root and prints the lookup rule for you to apply).
+
+Once connected, the Pin 0 page says "This PC is connected" (it checks that the name resolves and the padlock holds).
 
 ## Switching or rolling back the Build add-on
 

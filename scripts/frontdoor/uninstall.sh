@@ -19,3 +19,5 @@ rm -f /etc/sudoers.d/pin0-dogans /usr/local/libexec/pin0-run /usr/local/libexec/
 rm -rf /etc/pin0
 id dogan-run >/dev/null 2>&1 && userdel dogan-run
 echo "Front door removed. Set run_as back to null in Calla's config. Start Pin 0 the old way (its own TLS on your LAN address and its own ufw rule) and Calla with its previous config."
+systemctl disable --now pin0-dns.service 2>/dev/null || true; rm -f /etc/systemd/system/pin0-dns.service /etc/pin0/pin0-dns.conf; rm -rf /etc/caddy/pub/connect; systemctl daemon-reload
+echo "Pin 0 CA kept in /etc/pin0/ca (so a reinstall keeps PCs connected); delete it to retire it. On each PC: Connect-Pin0.ps1 -Remove"
