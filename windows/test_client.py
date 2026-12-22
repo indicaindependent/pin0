@@ -23,6 +23,10 @@ k = os.path.join(tmp, "bad.key"); bc = os.path.join(tmp, "bad.crt")   # same nam
 subprocess.run(["openssl", "req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:prime256v1", "-nodes", "-keyout", k, "-days", "2", "-subj", "/CN=Pin 0 Local Root (home.arpa only)",
                 "-addext", "basicConstraints=critical,CA:TRUE", "-out", bc], capture_output=True, check=True)
 RC.render(bc, "192.0.2.53", os.path.join(tmp, "bad"), []); unconstrained = os.path.join(tmp, "bad", "Connect-Pin0.ps1")
+cc = os.path.join(tmp, "com.crt")   # critical name constraint, CA, Pin 0 name, but permitted DNS:com: must be refused
+subprocess.run(["openssl", "req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:prime256v1", "-nodes", "-keyout", k, "-days", "2", "-subj", "/CN=Pin 0 Local Root (home.arpa only)",
+                "-addext", "basicConstraints=critical,CA:TRUE", "-addext", "nameConstraints=critical,permitted;DNS:com", "-out", cc], capture_output=True, check=True)
+RC.render(cc, "192.0.2.53", os.path.join(tmp, "com"), []); dnscom = os.path.join(tmp, "com", "Connect-Pin0.ps1")
 H = r"""
 $ErrorActionPreference='Stop'
 $env:ProgramData = '%(tmp)s'
@@ -49,6 +53,11 @@ $global:S.answers.Clear(); foreach ($a in @('not-an-ip')) { $global:S.answers.En
 try { Invoke-P0ClientConnect | Out-Null; $R.badip = 'ran' } catch { $R.badip = $_.Exception.Message }
 $global:S.served = '%(unconstrained)s'; $global:S.answers.Clear(); foreach ($a in @('192.0.2.53', '%(prefix)s')) { $global:S.answers.Enqueue($a) }
 try { Invoke-P0ClientConnect | Out-Null; $R.unconstrained = 'ran' } catch { $R.unconstrained = $_.Exception.Message }
+$global:S.served = '%(dnscom)s'; $global:S.answers.Clear(); foreach ($a in @('192.0.2.53', '%(prefix)s')) { $global:S.answers.Enqueue($a) }
+try { Invoke-P0ClientConnect | Out-Null; $R.dnscom = 'ran' } catch { $R.dnscom = $_.Exception.Message }
+$global:S.served = '%(served)s'; $global:S.answers.Clear(); foreach ($a in @('192.0.2.53', '%(short)s')) { $global:S.answers.Enqueue($a) }
+try { Invoke-P0ClientConnect | Out-Null; $R.short = 'ran' } catch { $R.short = $_.Exception.Message }
+$R.after_refusals = Snap
 $global:S.served = '%(served)s'; $global:S.answers.Clear(); foreach ($a in @('192.0.2.53', '%(prefix)s')) { $global:S.answers.Enqueue($a) }
 $R.o1 = (Invoke-P0ClientConnect) -join ';'; $R.s1 = Snap; $R.asked1 = $global:S.asked
 $global:S.answers.Clear(); $global:S.answers.Enqueue('%(prefix_colons)s'); $before = $global:S.asked
@@ -56,8 +65,8 @@ $R.o2 = (Invoke-P0ClientConnect) -join ';'; $R.s2 = Snap; $R.asked2 = $global:S.
 $R.state = (Get-P0State).server
 $R.o3 = (Invoke-P0ClientRemove) -join ';'; $R.s3 = Snap; $R.state_after = [string](Get-P0State)
 $R | ConvertTo-Json -Compress
-""" % {"tmp": tmp, "ps1": ps1, "served": served, "unconstrained": unconstrained, "prefix": sha[:8].lower(), "wrong": "00000000" if not sha.startswith("00000000") else "11111111",
-       "prefix_colons": ":".join(sha[i:i + 2] for i in range(0, 8, 2))}
+""" % {"tmp": tmp, "ps1": ps1, "served": served, "unconstrained": unconstrained, "prefix": sha[:16].lower(), "short": sha[:8], "dnscom": dnscom, "wrong": "0" * 16 if not sha.startswith("0" * 16) else "1" * 16,
+       "prefix_colons": ":".join(sha[i:i + 2] for i in range(0, 16, 2))}
 hp = os.path.join(tmp, "h.ps1"); open(hp, "w").write(H)
 r = subprocess.run([pwsh, "-NoProfile", "-File", hp], capture_output=True, text=True)
 try:
@@ -68,6 +77,8 @@ if J:
     t("a wrong fingerprint prefix stops before any change", "does not match" in J["wrong"] and J["wrong_state"] == "0|0||0", J)
     t("a bad address is refused", "Not an IPv4 address" in J["badip"], J)
     t("an unconstrained root (even named Pin 0) is refused", "name constraint" in J["unconstrained"] and J["wrong_state"] == "0|0||0", J)
+    t("a critical name constraint of permitted DNS:com (CA, Pin 0 name) is refused", "not exactly home.arpa only" in J["dnscom"], J.get("dnscom"))
+    t("an 8-character prefix is no longer enough", "does not match" in J["short"] and J["after_refusals"] == "0|0||0", (J.get("short"), J.get("after_refusals")))
     t("connect trusts the root, adds one home.arpa rule to the Pin 0 address, sets Firefox", J["s1"] == "1|1|192.0.2.53|1" and J["asked1"] >= 2, J)
     t("re-run reuses the saved address, accepts the prefix with colons, changes nothing", J["s2"] == J["s1"] and J["asked2"] == 1 and "already trusted" in J["o2"] and "already sent" in J["o2"], J)
     t("state remembers the server", J["state"] == "192.0.2.53", J)

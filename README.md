@@ -70,8 +70,8 @@ Full steps: [docs/INSTALL.md](docs/INSTALL.md) and [docs/RUN.md](docs/RUN.md).
 
 Pin 0 runs on one Linux machine. Each Windows 10 or 11 PC you allow connects to it once, with **Pin 0 Connect**:
 
-1. Download `Pin0-Connect-1.5.3.msi` from the [latest release](https://github.com/indicaindependent/pin0/releases/latest) and install it.
-2. Start menu > **Pin 0** > **Connect this PC to Pin 0**. Type the Pin 0 machine's address and the first 8 characters of the fingerprint `install.sh` printed there.
+1. Download `Pin0-Connect-1.5.3.1.msi` from the [latest release](https://github.com/indicaindependent/pin0/releases/latest) and install it.
+2. Start menu > **Pin 0** > **Connect this PC to Pin 0**. Type the Pin 0 machine's address and the first 16 characters of the fingerprint `install.sh` printed there.
 
 That's it: Pin 0 opens at `https://pin0.home.arpa` with a padlock, and every app you publish opens at `https://<name>.apps.home.arpa`. No hosts file, no certificate wizard. Details and undo: [docs/WINDOWS-CLIENT.md](docs/WINDOWS-CLIENT.md).
 
