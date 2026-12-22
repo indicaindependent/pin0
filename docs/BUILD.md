@@ -24,3 +24,5 @@ When Pin 0's `scripts/frontdoor/install.sh` sets up the Build add-on, it creates
 The install adds one sudoers line, `dogan ALL=(dogan-run) NOPASSWD: /usr/local/libexec/pin0-run`. It lets Calla start the root-owned runner as the less privileged `dogan-run` account, and nothing else; no account gets root. In Calla's config this is `"run_as": "dogan-run"` and `"runner": "/usr/local/libexec/pin0-run"`. Without them (standalone Dogans) everything runs as `dogan`, as in 0.1.0.
 
 Check it on the machine: `sudo scripts/frontdoor/check-box.sh` (it also runs a 200-write race test against the shared projects folder).
+
+Before Calla's first start, run `dogan setpass` as the Build account: Calla 0.2.0 still needs its own passphrase (for its command line and for recovery) and exits with "Run dogan setpass first." without one. Test or side copies need their own throwaway passphrase.

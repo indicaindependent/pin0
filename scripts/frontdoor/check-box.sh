@@ -13,7 +13,7 @@ if curl -s -o /dev/null -m 3 "http://127.0.0.1:$CP/"; then
   p "Calla is listening on 127.0.0.1:$CP"
   code=$(sudo -u "$RUN" curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -H 'X-Pin0-Ts: 1' -H 'X-Pin0-Nonce: 00000000000000000000000000000000' -H "X-Pin0-Sig: $(printf '0%.0s' $(seq 64))" --data '{"action":"delete","args":{"project":"x"}}' http://127.0.0.1:$CP/api/propose)
   case "$code" in 401|403) p "forged signed call from the build account refused ($code)";; *) f "forged signed call from the build account got $code";; esac
-else f "Calla is not running; start it (sudo scripts/frontdoor/switch.sh calla <venv>), then re-run"; fi
+else f "Calla is not running; start it (sudo scripts/frontdoor/switch.sh calla <venv>), then re-run. If it exits at once, run dogan doctor: a missing passphrase shows as WARN passphrase set"; fi
 curl -s -m 3 http://127.0.0.1:2019/config/ >/dev/null 2>&1 && f "Caddy admin API answers on 2019" || p "Caddy admin API is off (2019 refused)"
 systemctl is-active --quiet caddy && p "caddy.service is running" || f "caddy.service is running"
 [ "$(stat -c '%U:%G %a' /etc/caddy/pin0-apps.caddy 2>/dev/null)" = "root:caddy 640" ] && p "pin0-apps.caddy is root:caddy 640" || f "pin0-apps.caddy is root:caddy 640"
