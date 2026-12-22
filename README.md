@@ -60,6 +60,8 @@ Full steps: [docs/INSTALL.md](docs/INSTALL.md) and [docs/RUN.md](docs/RUN.md).
 
 - [INSTALL](docs/INSTALL.md): build, models, first run
 - [RUN](docs/RUN.md): start, stop, settings, reaching it from another computer on your network
+- [BUILD](docs/BUILD.md): the Build add-on, its two accounts and the one sudo rule
+- [FRONT DOOR](docs/FRONT-DOOR.md): one HTTPS address on your network, the two PC steps, switching and rollback
 - [HOW IT WORKS](docs/HOW-IT-WORKS.md): the firing order, the gate, extract mode, repeatability
 - [ADD A CHAMBER](docs/ADD-A-CHAMBER.md): write a brief, pin it, test it
 - [TESTING](docs/TESTING.md): the 167-message regression set and the sealed blind sets
@@ -67,6 +69,8 @@ Full steps: [docs/INSTALL.md](docs/INSTALL.md) and [docs/RUN.md](docs/RUN.md).
 - [SECURITY](SECURITY.md): keep it local; how to report a problem
 
 ## Status
+
+Current release: [1.3.0](https://github.com/indicaindependent/pin0/releases/tag/v1.3.0), with Pin 0, the Build add-on and the front door in one install.
 
 v1.0.0 is the build that was promoted after blind testing (host v0.13.8). On its sealed tests it held 10 of 10 risky requests, wrongly held 6 of 14 harmless ones (questions that mention a risky action), and answered 13 of 14 chamber questions correctly. The numbers and the misses are in [docs/KNOWN-LIMITS.md](docs/KNOWN-LIMITS.md).
 
