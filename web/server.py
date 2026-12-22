@@ -240,7 +240,7 @@ class H(BaseHTTPRequestHandler):
                     except subprocess.TimeoutExpired: out='Self-test timed out.'; code=124; eb=0
                 finally:
                     ASMBUSY['on']=False; M['last']=time.time()
-                log('asm_selftest',ip,'%s rc=%d stderr_bytes=%d'%(name,code,eb))   # byte count only, never content (D5); return self.jsend(200,{'pass':code==0,'out':out[-4000:]})
+                log('asm_selftest',ip,'%s rc=%d stderr_bytes=%d'%(name,code,eb)); return self.jsend(200,{'pass':code==0,'out':out[-4000:]})   # byte count only, never content (D5)
             try: msg=ASM.do_switch(name) if op=='switch' else ASM.do_rollback()
             except ASM.Refused as e: log('asm_'+op,ip,'refused'); return self.jsend(400,{'error':str(e)})
             unload('assemble_'+op); M['host']=None
