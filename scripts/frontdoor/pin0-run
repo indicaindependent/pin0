@@ -1,0 +1,116 @@
+#!/usr/bin/python3 -I
+"""Pin 0 Build add-on runner. Calla (account dogan) may run exactly this program as the account dogan-run, through one
+sudoers line written by install.sh. dogan-run cannot read the handoff key, Calla's home or its config, so code that a
+build or a published app runs cannot sign requests to Calla. Root never runs build code.
+
+  pin0-run exec  <cwd> [--env K=V ...] -- <exe> [args...]           run a tool, wait, pass its exit code through
+  pin0-run spawn <log> <cwd> [--env K=V ...] -- <exe> [args...]     start an app detached, print its process id
+  pin0-run serve <log> <root> <bind> <port> <allow>                 start the static file server detached, print its pid
+  pin0-run write <path>                                             write stdin to a file in projects/ (no symlink at the end)
+  pin0-run read  <path>                                             print a file in projects/ (no symlink at the end; 256 KB cap; exit 3 if missing)
+  pin0-run kill  <pid>                                              stop an app this account started
+
+Every path is checked against /etc/pin0/run.json (root-owned): cwd and the static root must be inside the sandbox's
+projects folder, logs inside its run-logs folder, and the tool must be one of the sandbox's node/npm/npx/python."""
+import json, os, re, signal, sys
+
+CONF = "/etc/pin0/run.json"   # root-owned; never from the environment
+ENV_KEY = re.compile(r"^(HOST|PORT|NODE_ENV|npm_config_[a-z_]+)$")
+SERVE = "/usr/local/libexec/pin0-serve.py"
+
+class Refused(Exception): pass
+
+def load():
+    c = json.load(open(CONF))
+    sb = os.path.realpath(c["sandbox"])
+    return {"sandbox": sb, "projects": os.path.join(sb, "projects"), "runlogs": os.path.join(sb, "run-logs"),
+            "home": os.path.join(sb, "run-home"), "uid": c["run_uid"],
+            "tools": {os.path.join(sb, "toolchain", "node", "bin", t) for t in ("node", "npm", "npx")} | {os.path.join(sb, "venv", "bin", "python")}}
+
+def inside(path, base):
+    p = os.path.realpath(path)
+    if p != base and not p.startswith(base + os.sep): raise Refused("outside the sandbox: %s" % path)
+    return p
+
+def env_for(c, pairs):
+    e = {"PATH": "%s:%s:/usr/bin:/bin" % (os.path.join(c["sandbox"], "toolchain", "node", "bin"), os.path.join(c["sandbox"], "venv", "bin")),
+         "HOME": c["home"], "LANG": "C.UTF-8", "npm_config_update_notifier": "false", "npm_config_fund": "false", "npm_config_audit": "false"}
+    for kv in pairs:
+        k, _, v = kv.partition("=")
+        if not ENV_KEY.match(k) or "\x00" in v or len(v) > 200: raise Refused("environment key not allowed: %s" % k)
+        e[k] = v
+    return e
+
+def split(args):
+    if "--" not in args: raise Refused("missing --")
+    i = args.index("--"); head, cmd = args[:i], args[i + 1:]
+    pairs = [head[j + 1] for j in range(len(head)) if head[j] == "--env"]
+    rest = [head[j] for j in range(len(head)) if head[j] != "--env" and (j == 0 or head[j - 1] != "--env")]
+    if not cmd: raise Refused("no command")
+    return rest, pairs, cmd
+
+def check_tool(c, exe):
+    if os.path.realpath(exe) not in {os.path.realpath(t) for t in c["tools"]} and exe not in c["tools"]: raise Refused("not an allowed tool: %s" % exe)
+
+def detach(c, log, cwd, argv, env):
+    log = inside(log, c["runlogs"])
+    pid = os.fork()
+    if pid:
+        print(pid); return 0
+    os.setsid(); fd = os.open(log, os.O_WRONLY | os.O_CREAT | os.O_APPEND | os.O_NOFOLLOW, 0o640)
+    os.dup2(os.open(os.devnull, os.O_RDONLY), 0); os.dup2(fd, 1); os.dup2(fd, 2); os.chdir(cwd)
+    os.execve(argv[0], argv, env)
+
+def main(argv):
+    c = load()
+    if os.getuid() != c["uid"]: raise Refused("must run as the build account")
+    if not argv: raise Refused("no subcommand")
+    op, args = argv[0], argv[1:]
+    if op == "exec":
+        rest, pairs, cmd = split(args)
+        if len(rest) != 1: raise Refused("exec needs one cwd")
+        cwd = inside(rest[0], c["projects"]); check_tool(c, cmd[0]); os.chdir(cwd)
+        os.execve(cmd[0], cmd, env_for(c, pairs))
+    if op == "spawn":
+        rest, pairs, cmd = split(args)
+        if len(rest) != 2: raise Refused("spawn needs a log and a cwd")
+        cwd = inside(rest[1], c["projects"]); check_tool(c, cmd[0])
+        return detach(c, rest[0], cwd, cmd, env_for(c, pairs))
+    if op == "serve":
+        if len(args) != 5: raise Refused("serve needs log root bind port allow")
+        log, root, bind, port, allow = args
+        root = inside(root, c["projects"])
+        if bind not in ("127.0.0.1", "::1") or not port.isdigit() or not re.fullmatch(r"[0-9a-fA-F.:,]{1,200}", allow): raise Refused("bad serve arguments")
+        return detach(c, log, root, ["/usr/bin/python3", SERVE, "--root", root, "--bind", bind, "--port", port, "--allow", allow], env_for(c, []))
+    if op == "write":   # F1b: Calla's writes into projects/ happen as this account, never as Calla's
+        if len(args) != 1: raise Refused("write needs one path")
+        dest = os.path.abspath(args[0]); parent = os.path.dirname(dest)
+        inside(dest, c["projects"]); os.makedirs(parent, mode=0o2775, exist_ok=True); inside(parent, c["projects"])
+        data = sys.stdin.buffer.read(2_000_001)
+        if len(data) > 2_000_000: raise Refused("file too large")
+        fd = os.open(dest, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o664)
+        with os.fdopen(fd, "wb") as f: f.write(data)
+        return 0
+    if op == "read":   # Max: Calla's reads from projects/ happen as this account too (it can't read the key)
+        if len(args) != 1: raise Refused("read needs one path")
+        src = os.path.abspath(args[0]); inside(src, c["projects"]); inside(os.path.dirname(src), c["projects"])
+        try: fd = os.open(src, os.O_RDONLY | os.O_NOFOLLOW)
+        except FileNotFoundError: return 3
+        with os.fdopen(fd, "rb") as f: data = f.read(262_145)
+        if len(data) > 262_144: raise Refused("file too large to read")
+        sys.stdout.buffer.write(data); return 0
+    if op == "kill":
+        if len(args) != 1 or not args[0].isdigit(): raise Refused("kill needs a pid")
+        pid = int(args[0])
+        try: uid = int([l for l in open("/proc/%d/status" % pid) if l.startswith("Uid:")][0].split()[1])
+        except (OSError, IndexError): return 0
+        if uid != c["uid"]: raise Refused("not a process of the build account")
+        try: os.killpg(pid, signal.SIGTERM)
+        except OSError: os.kill(pid, signal.SIGTERM)
+        return 0
+    raise Refused("unknown subcommand")
+
+if __name__ == "__main__":
+    try: sys.exit(main(sys.argv[1:]))
+    except (Refused, OSError, ValueError, KeyError) as e:
+        print("pin0-run: refused: %s" % e, file=sys.stderr); sys.exit(126)

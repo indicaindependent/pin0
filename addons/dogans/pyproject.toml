@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pin0-dogans"
+version = "0.2.0"
+description = "Dogans for Pin 0: Calla builds and publishes web apps on your own machine. Every action waits for your click."
+readme = "README.md"
+license = {text = "Apache-2.0"}
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+dogan = "pin0_dogans.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

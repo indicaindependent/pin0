@@ -52,7 +52,7 @@ try: A.do_switch("s3-check"); t("S2 a registry edited after selftest is refused"
 except A.Refused: t("S2 a registry edited after selftest is refused", True)
 y = dict(gp[5][1]); y["risk"] = "LOW"; y["answer_kind"] = "create"
 t("D4 summary flags a security chamber set LOW/create", [r["flag"] for r in A.summary([("a", y)])] == [True] and not any(r["flag"] for r in A.summary(gp)))
-src = open(os.path.join(ROOT, "harness", "host-v0.15.0.py")).read()
+src = open(os.path.join(ROOT, "harness", "host-v0.16.0.py")).read()
 t("host: no slot-number caution or extract left", "slot=='06'" not in src and "c['slot'] in EXTRACT_SLOTS: return" not in src)
 shutil.rmtree(tmp)
 print("%d/%d passed" % (ok, ok + fail)); sys.exit(1 if fail else 0)

@@ -1,6 +1,6 @@
 # How it works
 
-Pin 0 is one small Python host (`harness/host-v0.15.0.py`), a registry of chambers (`harness/registry-v11.json`), one brief per chamber (`harness/briefs/`), the rules text (`harness/PIN0.md`) and a page server (`web/server.py`). Two llama.cpp servers run locally: gpt-oss-20b for language (port 8091) and EmbeddingGemma for routing (port 8092).
+Pin 0 is one small Python host (`harness/host-v0.16.0.py`), a registry of chambers (`harness/registry-v11.json`), one brief per chamber (`harness/briefs/`), the rules text (`harness/PIN0.md`) and a page server (`web/server.py`). Two llama.cpp servers run locally: gpt-oss-20b for language (port 8091) and EmbeddingGemma for routing (port 8092).
 
 ## The firing order (every message)
 1. **Chamber-edit refusal.** "Add a chamber", "delete chamber 03": refused. Chambers change only by editing files.

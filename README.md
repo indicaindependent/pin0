@@ -33,6 +33,10 @@ python3 scripts/assemble.py switch gunslinger-six        # then restart the page
 ```
 Details and the pack format: [docs/CHAMBER-PACKS.md](docs/CHAMBER-PACKS.md).
 
+## Build an app
+
+Pin 0 now ships its Build add-on: make, build and publish small web apps on your own machine from the Pin 0 page, with one sign-in and a confirm on every step. Ask in chat ("build me a simple pong game") and Pin 0 hands it to Build. Optional front door: one secure entrance with home-network names for Pin 0 and your apps. See [docs/BUILD.md](docs/BUILD.md) and [docs/FRONT-DOOR.md](docs/FRONT-DOOR.md).
+
 ## What you need
 
 - Linux (tested on Ubuntu 26.04 LTS)

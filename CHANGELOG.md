@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.3.0
+Pin 0 with the Build add-on folded in, plus an optional front door. Chambers, gates, registry, briefs and magazines are unchanged; routing gains one check before the chambers.
+- **Build an app:** the Dogans add-on (Calla) ships in `addons/dogans/` and opens from the Pin 0 page with your one Pin 0 sign-in ([docs/BUILD.md](docs/BUILD.md)). Installs, builds, publishing, deletes and model drafts still ask for your passphrase again, checked by the page.
+- **Build requests go to Build (host v0.16.0):** "build me a simple pong style game app" used to land in a chamber and get refused. A request to make an app, game, site or tool now hands off to Build with your words filled in, or says Build is not set up. Video and music prompts still go to the chambers. The action gate still applies. Regression gains 6 rows (4 build requests, 2 media prompts).
+- **Front door (optional):** `scripts/frontdoor/` installs Caddy with its own local certificate authority on one LAN address, allowing only the computers you name; Pin 0, Build and your apps get names under `home.arpa`. One-line undo. Your PC's one-time steps: [docs/FRONT-DOOR.md](docs/FRONT-DOOR.md).
+- **Node.js install fixed in Build:** the Node.js download ships relative links (`bin/npm -> ../lib/...`), which an extra check refused, so Install Node.js could never finish. Extraction now relies on Python's `data` filter, which refuses absolute paths and links that leave the folder, and refuses outright on a Python without it.
+- Carries 1.2.1 and 1.2.2: the Assemble panel's Self-test result and reply, no SyntaxWarning, timezone-aware self-test time.
+- The page can run plain HTTP only on loopback behind the front door (`PIN0_PLAIN=1`); it refuses that on any other address.
+
 ## v1.2.2
 One fix. Routing, gates, registry, briefs and magazines unchanged (host v0.15.0 byte for byte).
 - **Fix:** in 1.2.1 the Assemble panel's Self-test button got no reply: an edit to the log line had put the reply inside a code comment. The self-test itself and the box tool (`scripts/assemble.py selftest NAME --reuse`) were not affected. Smoke-tested both ways (a passing and a failing set).

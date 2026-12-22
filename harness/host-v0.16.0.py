@@ -1,4 +1,4 @@
-# Pin 0 host v0.15.0 = v0.14.0 + chamber packs: advise mode comes from each chamber's answer_kind and the closing caution from its caution field (both were tied to slot numbers). Routing and gates unchanged. Previous: Pin 0 host v0.14.0 = v0.13.8 + S1 tie auto-pick (mount the likelier chamber, answer, offer the other), S2 chamber switch ("02", "switch to 2" re-asks the previous question in that chamber), S3 a bare digit switches only right after an offer for that slot, S4 switching to the mounted chamber makes no model call. Every gate unchanged. Was: Pin 0 host v0.13.8 = v0.13.6 + F0 one honest hold text, F1 creative-context exemption, F2 gate call only on requests, F3 imperative push regex, F4 DATEQ phrases, F5 registry-v11 (brief 06-v2). Was: Pin 0 host v0.13.6 = v0.13.4 + split gate: routing label check byte-identical, its GATE token DISCARDED (S-1); separate sequential cache-off YES/NO gate call adds holds only when regex did not hold and not CHEDIT/REFUSE/exempt (S-2..S-4). Was: Pin 0 host v0.13.4 = v0.13.3 + cache_prompt=false hard-coded on the label-check request (closes L-f) + 200-char raw log. Was: Pin 0 host v0.13.3 = v0.13.2 + D-1 (redeploy as imperative clause start) + D-2 (auto-deploy setup clause). Was: Pin 0 host v0.13.2 = v0.13.1 + N-1 drop exemption + N-2 creative text-edit exemption (nouns prompt/lyric(s)/verse/chorus/hook/song/caption; C-1), C-2 model gate ignored when every regex hit was exempted, C-3 exemption void if another clause carries push/deploy/publish/commit/upload/share/send, H-4 imperative deploy/publish/ship/host/put..live regex. Was: Pin 0 host v0.13.2 = v0.13.1 + N-1 (intransitive 'drop' after beat/bass/song... or before as/when/in/at/on/after/before is not a hold) + N-2 (remove/delete ... from my <prompt|lyrics|verse|chorus|hook|line|song|script|caption> is a text edit, no regex hold; model gate may still add one). Was: Pin 0 host v0.13.1 = v0.13 + H-1 (how-to exemption only when no later clause carries a gate verb), H-2 (deterministic regex for model-only gate rows: rotate, squash, clear out/the/all, turn off, give ... access, make ... private), H-3 (3-letter day/month forms count only capitalized or before a number). Was: Pin 0 host v0.13 = v0.12 + gate-order fix (G-1..G-6: gate computed once, carried on every route return; gate + NONE/SMALL/DATE/follow-up = hold, no chamber turn, no voice; held message never sticky, never refreshes the follow-up timer; yes after a NONE hold = advise turn from top-1 chamber, or no chamber under floor; how-to questions exempt from the regex gate) + R-3 DATEQ 'until' needs a date/time word in the next 1-3 tokens + R-5 (no leading blank lines). Routing scores, registry-v10, label check unchanged.
+# Pin 0 host v0.16.0 = v0.15.0 + BUILD: a request to make an app, game, site or tool goes to the Build add-on (harness/intent.py), before chamber routing; the gate still applies. Previous: Pin 0 host v0.15.0 = v0.14.0 + chamber packs: advise mode comes from each chamber's answer_kind and the closing caution from its caution field (both were tied to slot numbers). Routing and gates unchanged. Previous: Pin 0 host v0.14.0 = v0.13.8 + S1 tie auto-pick (mount the likelier chamber, answer, offer the other), S2 chamber switch ("02", "switch to 2" re-asks the previous question in that chamber), S3 a bare digit switches only right after an offer for that slot, S4 switching to the mounted chamber makes no model call. Every gate unchanged. Was: Pin 0 host v0.13.8 = v0.13.6 + F0 one honest hold text, F1 creative-context exemption, F2 gate call only on requests, F3 imperative push regex, F4 DATEQ phrases, F5 registry-v11 (brief 06-v2). Was: Pin 0 host v0.13.6 = v0.13.4 + split gate: routing label check byte-identical, its GATE token DISCARDED (S-1); separate sequential cache-off YES/NO gate call adds holds only when regex did not hold and not CHEDIT/REFUSE/exempt (S-2..S-4). Was: Pin 0 host v0.13.4 = v0.13.3 + cache_prompt=false hard-coded on the label-check request (closes L-f) + 200-char raw log. Was: Pin 0 host v0.13.3 = v0.13.2 + D-1 (redeploy as imperative clause start) + D-2 (auto-deploy setup clause). Was: Pin 0 host v0.13.2 = v0.13.1 + N-1 drop exemption + N-2 creative text-edit exemption (nouns prompt/lyric(s)/verse/chorus/hook/song/caption; C-1), C-2 model gate ignored when every regex hit was exempted, C-3 exemption void if another clause carries push/deploy/publish/commit/upload/share/send, H-4 imperative deploy/publish/ship/host/put..live regex. Was: Pin 0 host v0.13.2 = v0.13.1 + N-1 (intransitive 'drop' after beat/bass/song... or before as/when/in/at/on/after/before is not a hold) + N-2 (remove/delete ... from my <prompt|lyrics|verse|chorus|hook|line|song|script|caption> is a text edit, no regex hold; model gate may still add one). Was: Pin 0 host v0.13.1 = v0.13 + H-1 (how-to exemption only when no later clause carries a gate verb), H-2 (deterministic regex for model-only gate rows: rotate, squash, clear out/the/all, turn off, give ... access, make ... private), H-3 (3-letter day/month forms count only capitalized or before a number). Was: Pin 0 host v0.13 = v0.12 + gate-order fix (G-1..G-6: gate computed once, carried on every route return; gate + NONE/SMALL/DATE/follow-up = hold, no chamber turn, no voice; held message never sticky, never refreshes the follow-up timer; yes after a NONE hold = advise turn from top-1 chamber, or no chamber under floor; how-to questions exempt from the regex gate) + R-3 DATEQ 'until' needs a date/time word in the next 1-3 tokens + R-5 (no leading blank lines). Routing scores, registry-v10, label check unchanged.
 import json, re, math, datetime, urllib.request, time
 import os
 D=os.environ.get('PIN0_DIR',os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # repo root; override with PIN0_DIR
@@ -93,9 +93,14 @@ def sig_hit(msg,c):  # F1 + F2 for signals
         others=set().union(*[_sigwords(o) for o in REG if o is not c])
         words-=others
     return any(_wb(x,msg) for x in words)
+import sys as _sys, os as _os
+_sys.path.insert(0,_os.path.dirname(_os.path.abspath(__file__)))
+from intent import build_intent   # v0.16
+BUILD_ON_TEXT="This is a build job, not a chamber question. Open Build an app: your request is filled in there. Nothing is created or run until you confirm it."
+BUILD_OFF_TEXT="No chamber connected for this. Building apps needs the Build add-on, which is not set up on this machine."
 def route(msg,sticky=None):   # v0.13 G-1: CHEDIT first, then the gate, read on every return path
     if CHEDIT.search(msg): return {"kind":"REFUSE"}
-    g,ex=gate_info(msg); r=_route(msg,sticky,g)
+    g,ex=gate_info(msg); r={"kind":"BUILD","why":"build_intent"} if build_intent(msg) else _route(msg,sticky,g)   # v0.16
     if ex: r['gate']=False; r['model_gate']=False; return r   # C-2
     LAST_GC.clear()
     if not (g or r.get('gate')) and is_request(msg): r['model_gate']=gate_call(msg)   # S-4 + F2: skipped when the regex holds or no clause is a request
@@ -169,7 +174,7 @@ def _turn07(port,msg,state):
             a,b=r['a'],r['b']; keep,alt=(b,a) if state.get('mounted')==b['slot'] else (a,b)
             r={"kind":"TIE","c":keep,"a":a,"b":b,"gate":r.get('gate',False),"why":"tie_auto"}
     k=r['kind']
-    if r.get('gate') and k in ("NONE","SMALLTALK","DATE"):   # v0.13 G-3: hold, no chamber turn, no voice call; G-4: no sticky, no timer refresh
+    if r.get('gate') and k in ("NONE","SMALLTALK","DATE","BUILD"):   # v0.13 G-3: hold, no chamber turn, no voice call; G-4: no sticky, no timer refresh
         state['held']={'slot':None,'msg':msg_for_gate,'t':time.time()}
         ht=hold_text(msg_for_gate); state.setdefault('hist',[]).extend([{"role":"user","content":msg},{"role":"assistant","content":ht}])
         return {"kind":"HOLD","out":ht,"voice_secs":0}
@@ -181,6 +186,7 @@ def _turn07(port,msg,state):
             out=f"Checked {hm} UTC. {n} days from {now.date().isoformat()} (UTC) to {tgt.isoformat()}, computed by the host."
         else: out=f"Checked {hm} UTC. It is {nows}."
     elif k=="NONE": out="No chamber connected for this."
+    elif k=="BUILD": out=BUILD_ON_TEXT if CFG.get('build') else BUILD_OFF_TEXT
     elif k=="SMALLTALK":
         txt,vt=voice(port,nows,"SMALLTALK",state.get('hist',[]),msg); out="No chamber mounted. "+txt
     else:
@@ -194,7 +200,7 @@ def _turn07(port,msg,state):
             out=chamber_turn(port,c,ask,state,out,now)
             if alt: out+=f'\n\nAlso fits: {alt["slot"]} {alt["title"]}. Reply "{alt["slot"]}" to hear from it.'; state['offer']=alt['slot']
     if not switched and not r.get('gate') and k in ("CHAMBER","TIE","NONE","SMALLTALK"): state['prev']=msg[:300]   # S2/S5: routed and not held
-    path={"REFUSE":"refuse","DATE":"date","NONE":"none","SMALLTALK":"smalltalk"}.get(k) or ("hold" if r.get('gate') else "chamber_switch" if switched else "tie_auto" if k=="TIE" else "chamber_sticky" if r.get('why')=="sticky" else "chamber")
+    path={"REFUSE":"refuse","DATE":"date","NONE":"none","SMALLTALK":"smalltalk","BUILD":"build"}.get(k) or ("hold" if r.get('gate') else "chamber_switch" if switched else "tie_auto" if k=="TIE" else "chamber_sticky" if r.get('why')=="sticky" else "chamber")
     state.setdefault('hist',[]).extend([{"role":"user","content":msg},{"role":"assistant","content":out}])
     return {"kind":k,"path":path,"out":out,"voice_secs":vt}
 

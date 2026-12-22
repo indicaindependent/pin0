@@ -1,0 +1,1 @@
+This is Pin 0 Dogans 0.2.0 (Calla), the same code as the pin0-dogans repository at tag v0.2.0, shipped inside Pin 0 so one release has everything. Install it into the dedicated `dogan` account's virtual environment with `pip install ./addons/dogans` (see docs/BUILD.md).
