@@ -1,0 +1,10 @@
+[Unit]
+Description=Pin 0 front door: validate published apps and reload Caddy
+After=caddy.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/pin0-routes
+NoNewPrivileges=yes
+ProtectHome=read-only
+PrivateTmp=yes

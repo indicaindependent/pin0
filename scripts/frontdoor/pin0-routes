@@ -1,0 +1,55 @@
+#!/usr/bin/env python3
+"""Pin 0 front door: turn the Build add-on's list of published apps into Caddy routes. Runs as root from a systemd
+path unit with no arguments. It reads only the file named in /etc/pin0/frontdoor.json (root-owned), refuses a symlink
+or a file not owned by the dogan account, validates every entry, writes /etc/caddy/pin0-apps.caddy, checks the whole
+config with `caddy validate`, and reloads Caddy. On any failure it keeps the previous routes and exits non-zero."""
+import json, os, pwd, re, subprocess, sys
+
+CONF = os.environ.get("PIN0_FRONTDOOR_CONF", "/etc/pin0/frontdoor.json")
+OUT = os.environ.get("PIN0_APPS_CADDY", "/etc/caddy/pin0-apps.caddy")
+CADDYFILE = "/etc/caddy/Caddyfile"
+NAME = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$")
+LO, HI, MAX = 8500, 8509, 10
+
+def render(routes):
+    if not isinstance(routes, dict): raise ValueError("routes must be an object")
+    if len(routes) > MAX: raise ValueError("more than %d apps" % MAX)
+    seen = set(); out = ["# Written by pin0-routes. Do not edit; changes are overwritten.\n"]
+    for name in sorted(routes):
+        port = routes[name]
+        if not isinstance(name, str) or not NAME.match(name): raise ValueError("bad app name %r" % (name,))
+        if type(port) is not int or not LO <= port <= HI: raise ValueError("bad port for %s" % name)
+        if port in seen: raise ValueError("port %d used twice" % port)
+        seen.add(port)
+        out.append("%s.apps.home.arpa {\n\ttls internal\n\troute {\n\t\timport pin0_gate\n\t\treverse_proxy 127.0.0.1:%d\n\t}\n}\n" % (name, port))
+    return "".join(out)
+
+def read_routes(conf):
+    path, owner = conf["routes_file"], pwd.getpwnam(conf["dogan_user"]).pw_uid
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+    try:
+        st = os.fstat(fd)
+        if st.st_uid != owner: raise ValueError("routes file is not owned by %s" % conf["dogan_user"])
+        if st.st_size > 65536: raise ValueError("routes file too large")
+        return json.loads(os.read(fd, 65537) or b"{}")
+    finally:
+        os.close(fd)
+
+def main():
+    conf = json.load(open(CONF))
+    text = render(read_routes(conf))
+    old = open(OUT).read() if os.path.exists(OUT) else ""
+    if text == old: return 0
+    tmp = OUT + ".new"
+    with open(tmp, "w") as f: f.write(text)
+    os.chmod(tmp, 0o644); os.replace(tmp, OUT)
+    ok = subprocess.run(["caddy", "validate", "--config", CADDYFILE, "--adapter", "caddyfile"], capture_output=True).returncode == 0
+    if not ok:
+        with open(OUT, "w") as f: f.write(old)
+        print("pin0-routes: new routes failed caddy validate; kept the previous routes", file=sys.stderr); return 1
+    return subprocess.run(["systemctl", "reload", "caddy"]).returncode
+
+if __name__ == "__main__":
+    try: sys.exit(main())
+    except (ValueError, OSError, KeyError, json.JSONDecodeError) as e:
+        print("pin0-routes: refused: %s" % e, file=sys.stderr); sys.exit(1)

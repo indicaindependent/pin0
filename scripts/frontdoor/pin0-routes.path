@@ -1,0 +1,9 @@
+[Unit]
+Description=Pin 0 front door: watch the Build add-on's published-apps list
+
+[Path]
+PathChanged=@ROUTES@
+Unit=pin0-routes.service
+
+[Install]
+WantedBy=multi-user.target

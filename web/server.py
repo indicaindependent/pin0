@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pin 0 local chat page. Stdlib only, user space. Router: host-v0.15.0.py at floor .18  Layout: web/{server.py,setpass.py,tls/,secret/,logs/}.
+"""Pin 0 local chat page. Stdlib only, user space. Router: host-v0.16.0.py at floor .18  Layout: web/{server.py,setpass.py,tls/,secret/,logs/}.
 Bind, allowed source IPs, TLS and timers come from environment, so localhost testing and the LAN bind are the same code."""
 import os,sys,json,time,ssl,threading,subprocess,hmac,hashlib,secrets,importlib.util,getpass
 from http.server import ThreadingHTTPServer,BaseHTTPRequestHandler
@@ -7,6 +7,32 @@ D=os.environ.get('PIN0_DIR',os.path.dirname(os.path.dirname(os.path.abspath(__fi
 PG=os.environ.get('PIN0_WEB_DIR',D+'/web')
 BIND=os.environ.get('PIN0_BIND','127.0.0.1'); PORT=int(os.environ.get('PIN0_PORT','8480'))
 ALLOW=set(x for x in os.environ.get('PIN0_ALLOW','127.0.0.1').split(',') if x)
+PLAIN=os.environ.get('PIN0_PLAIN')=='1'   # 1.3: plain HTTP only behind the front door, and only on loopback
+HKF=os.environ.get('PIN0_HANDOFF_KEY','/etc/pin0/handoff.key'); CALLA=os.environ.get('PIN0_CALLA','127.0.0.1:8481')
+def calla_ui():
+    """The Build panel: the vendored Calla page, with its API calls pointed at /api/build/ and the prompt prefilled from #hash."""
+    if not M.get('ui'):
+        sys.path.insert(0,os.path.join(D,'addons','dogans','src')); from pin0_dogans import web as CW
+        b=lambda x: x if isinstance(x,bytes) else x.encode()
+        js=b(CW.JS).replace(b"'/api/",b"'/api/build/")+b";if(location.hash.length>1){const q=decodeURIComponent(location.hash.slice(1));const t=document.getElementById('dq');if(t)t.value=q}"
+        M['ui']=(b(CW.HTML).replace(b'/app.css',b'/build/app.css').replace(b'/app.js',b'/build/app.js'),b(CW.CSS),js)
+    return M['ui']
+def calla_call(method,path,raw):
+    """Signed loopback call to Calla: HMAC-SHA256(key, ts\\nnonce\\nMETHOD\\npath\\nsha256(body)). Calla checks a 30 s window and refuses replays."""
+    import http.client
+    k=handoff_key()
+    if not k: return 503,b'{"error":"Build add-on not set up"}'
+    ts=str(int(time.time())); nonce=secrets.token_hex(16); sig=hmac.new(k,f'{ts}\n{nonce}\n{method}\n{path}\n{hashlib.sha256(raw).hexdigest()}'.encode(),hashlib.sha256).hexdigest()
+    host,port=CALLA.rsplit(':',1)
+    if host not in ('127.0.0.1','::1'): return 503,b'{"error":"Build add-on must be on loopback"}'
+    try:
+        c=http.client.HTTPConnection(host,int(port),timeout=900); c.request(method,path,body=raw if method=='POST' else None,headers={'Content-Type':'application/json','X-Pin0-Ts':ts,'X-Pin0-Nonce':nonce,'X-Pin0-Sig':sig})
+        r=c.getresponse(); return r.status,r.read(2_000_000)
+    except OSError: return 502,b'{"error":"Build add-on is not running"}'
+def handoff_key():
+    try: return open(HKF,'rb').read().strip() or None
+    except OSError: return None
+BUILD_ON=handoff_key() is not None
 IDLE=int(os.environ.get('PIN0_IDLE_SECS','900')); WATCH=int(os.environ.get('PIN0_WATCH','20'))
 MINFREE=int(os.environ.get('PIN0_MIN_FREE_MIB','11222'))   # L1/L2 stated threshold: measured 10198 MiB delta (20b + embedder, test 2026-12-18) + 1024 MiB margin
 SESS_SECS=12*3600; FAILS=5; WINDOW=900   # 5 failures per 15 min, then locked until the window clears
@@ -57,7 +83,7 @@ def loader():
         while time.time()-t<180 and not (http_ok(8091) and http_ok(8092)): time.sleep(1)
         if not (http_ok(8091) and http_ok(8092)): raise RuntimeError('models did not come up')
         if M['host'] is None:
-            sp=importlib.util.spec_from_file_location('pin0host',D+'/harness/host-v0.15.0.py'); h=importlib.util.module_from_spec(sp); sp.loader.exec_module(h); h.CFG['floor']=0.18; M['host']=h
+            sp=importlib.util.spec_from_file_location('pin0host',D+'/harness/host-v0.16.0.py'); h=importlib.util.module_from_spec(sp); sp.loader.exec_module(h); h.CFG['floor']=0.18; h.CFG['build']=BUILD_ON; M['host']=h
         M['state']='ready'; M['last']=time.time(); log('load_ready','-',f'{time.time()-t:.0f}s')
     except Exception as e:
         log('load_failed','-',type(e).__name__); unload('load_failed')
@@ -94,7 +120,7 @@ SESS={}; FAIL={}
 def locked(ip):
     now=time.time(); L=[t for t in FAIL.get(ip,[]) if now-t<WINDOW]; FAIL[ip]=L
     return len(L)>=FAILS
-HTML=b'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pin 0</title><link rel="stylesheet" href="/app.css"></head><body><main><h1>Pin 0</h1><div id="login"><form id="lf"><label for="p">Passphrase</label><input id="p" type="password" autocomplete="current-password" required><button>Sign in</button></form><p id="lm" role="status"></p></div><div id="chat" hidden><div id="log" aria-live="polite"></div><form id="cf"><label for="m">Message</label><input id="m" autocomplete="off" required><button>Send</button></form><p id="st" role="status"></p><button id="out" type="button">Sign out</button>
+HTML=b'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pin 0</title><link rel="stylesheet" href="/app.css"></head><body><main><h1>Pin 0</h1><div id="login"><form id="lf"><label for="p">Passphrase</label><input id="p" type="password" autocomplete="current-password" required><button>Sign in</button></form><p id="lm" role="status"></p></div><div id="chat" hidden><div id="log" aria-live="polite"></div><form id="cf"><label for="m">Message</label><input id="m" autocomplete="off" required><button>Send</button></form><p id="st" role="status"></p><a id="bl" href="/build" hidden>Build an app</a> <button id="out" type="button">Sign out</button>
 <section id="asm" aria-labelledby="asmh"><h2 id="asmh">Assemble</h2><p id="asst" role="status"></p>
 <label for="af">Six chamber packs (.pack.json)</label><input id="af" type="file" accept=".json,application/json" multiple><button id="ac" type="button">Check</button>
 <table id="at" hidden><thead><tr><th>Slot</th><th>Title</th><th>Risk</th><th>Kind</th><th>Stale</th><th>Fresh until</th><th>Caution</th><th>Check</th></tr></thead><tbody id="atb"></tbody></table>
@@ -107,10 +133,10 @@ CSS=b'''body{font:16px/1.5 system-ui,sans-serif;background:#0B1015;color:#F3F7F9
 JS=b'''const $=i=>document.getElementById(i);const add=(c,t)=>{const d=document.createElement('div');d.className=c;d.textContent=t;$('log').appendChild(d);d.scrollIntoView()};
 async function api(path,body){const r=await fetch(path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,credentials:'same-origin'});let j={};try{j=await r.json()}catch(e){}return{s:r.status,j}}
 function show(on){$('login').hidden=on;$('chat').hidden=!on}
-$('lf').onsubmit=async e=>{e.preventDefault();const r=await api('/api/login',{p:$('p').value});$('p').value='';if(r.s===200){show(true);$('lm').textContent='';asmState()}else $('lm').textContent=r.s===429?'Too many tries. Wait ten minutes.':'Sign in failed.'};
+$('lf').onsubmit=async e=>{e.preventDefault();const r=await api('/api/login',{p:$('p').value});$('p').value='';if(r.s===200){show(true);$('lm').textContent='';asmState();api('/api/me').then(x=>{if(x.j&&x.j.build)$('bl').hidden=false})}else $('lm').textContent=r.s===429?'Too many tries. Wait ten minutes.':'Sign in failed.'};
 $('out').onclick=async()=>{await api('/api/logout',{});location.reload()};
 $('cf').onsubmit=async e=>{e.preventDefault();const m=$('m').value;$('m').value='';add('u',m);let tries=0;while(true){const r=await api('/api/chat',{m});if(r.s===401){location.reload();return}
-if(r.j.status==='ready'){add('a',r.j.out);$('st').textContent='';return}
+if(r.j.status==='ready'){add('a',r.j.out);if(r.j.build_prompt){const a=document.createElement('a');a.href='/build#'+encodeURIComponent(r.j.build_prompt);a.textContent='Open in Build an app';$('log').append(a)}$('st').textContent='';return}
 if(r.j.status==='busy'){$('st').textContent='GPU busy, try again soon.';return}
 if(r.j.status==='assembling'){$('st').textContent='Assemble self-test is running. Try again in a few minutes.';return}
 $('st').textContent='Loading the models, about 20 seconds...';if(++tries>40){$('st').textContent='Still loading. Try again shortly.';return}await new Promise(z=>setTimeout(z,3000))}};
@@ -128,7 +154,7 @@ if(r.s===401){location.reload();return}say(r.j.error||r.j.msg||r.j.out||('Status
 $('ai').onclick=()=>{if(!PK){say('Check the packs first.');return}act('install',{packs:PK})};
 $('as').onclick=()=>{say('Self-test running. Chat is paused until it finishes (up to five minutes).');act('selftest')};
 $('aw').onclick=()=>act('switch');$('ar').onclick=()=>act('rollback');
-api('/api/me').then(r=>{if(r.s===200){show(true);asmState()}});'''
+api('/api/me').then(r=>{if(r.s===200){show(true);asmState();if(r.j&&r.j.build)$('bl').hidden=false}});'''
 class H(BaseHTTPRequestHandler):
     server_version='pin0'; sys_version=''; timeout=15
     def log_message(self,*a): pass
@@ -163,13 +189,19 @@ class H(BaseHTTPRequestHandler):
         if p=='/': return self.send(200,HTML,'text/html; charset=utf-8')
         if p=='/app.css': return self.send(200,CSS,'text/css')
         if p=='/app.js': return self.send(200,JS,'application/javascript')
-        if p=='/api/me': return self.send(200 if self.sess() else 401,b'{}')
+        if p=='/api/me': return self.send(200 if self.sess() else 401,json.dumps({'build':BUILD_ON}).encode())
+        if p in ('/build','/build/app.css','/build/app.js'):
+            if not (BUILD_ON and self.sess()): return self.send(302,b'',extra=[('Location','/')])
+            u=calla_ui(); return self.send(200,*{'/build':(u[0],'text/html; charset=utf-8'),'/build/app.css':(u[1],'text/css'),'/build/app.js':(u[2],'application/javascript')}[p])
+        if p in ('/api/build/me','/api/build/state'):
+            if not (BUILD_ON and self.sess()): return self.send(401,b'{}')
+            st,body=calla_call('GET','/api/'+p[11:],b''); return self.send(st,body)
         self.send(404,b'{}')
     def do_POST(self):
         if not self.gate_ip(): return
         p=self.path.split('?')[0]; ip=self.ip()
         if self.headers.get('Origin')!='https://'+str(self.headers.get('Host')): log('bad_origin',ip); return self.send(403,b'{}')
-        b=self.body(ASM_BODY if p.startswith('/api/assemble/') else 4096)
+        b=self.body(ASM_BODY if p.startswith('/api/assemble/') else 65536 if p.startswith('/api/build/') else 4096)
         if b is None or not isinstance(b,dict): return self.send(400,b'{}')
         if p=='/api/login':
             if pmtime()==0: log('login_refused_not_setup',ip); return self.send(503,b'{"error":"not set up"}')
@@ -182,6 +214,15 @@ class H(BaseHTTPRequestHandler):
         if not s: return self.send(401,b'{}')
         if p=='/api/logout': SESS.pop(self.sid(),None); return self.send(200,b'{}')
         if p.startswith('/api/assemble/'): return self.assemble(p[14:],b,ip)
+        if p.startswith('/api/build/'):
+            if not (BUILD_ON and self.sess()): return self.send(401,b'{}')
+            sub='/api/'+p[11:]
+            if sub=='/api/login': return self.send(404,b'{}')
+            if sub=='/api/logout': SESS.pop(self.sid(),None); return self.send(200,b'{}')
+            if sub=='/api/confirm' and 'p' in b:   # one sign-in: re-check Pin 0's own passphrase, then tell Calla it was re-confirmed
+                if not self.passok(b,ip): return
+                b=dict(b); b.pop('p',None); b['reconfirmed']=True
+            st,body=calla_call('POST',sub,json.dumps(b).encode()); log('build',ip,f'{sub[5:]} {st}'); return self.send(st,body)
         if p=='/api/chat':
             if ASMBUSY['on']: return self.send(200,b'{"status":"assembling"}')
             m=str(b.get('m',''))[:2000]
@@ -189,11 +230,11 @@ class H(BaseHTTPRequestHandler):
             if st!='ready': return self.send(200,json.dumps({'status':st}).encode())
             with LOCK2:
                 M['last']=time.time()
-                try: out=M['host'].turn(8091,m,s['state'])['out']
+                try: res=M['host'].turn(8091,m,s['state']); out=res['out']
                 except Exception as e: log('turn_error',ip,type(e).__name__); return self.send(200,json.dumps({'status':'loading'}).encode())
                 M['last']=time.time()
-            import re as _re; k=_re.match(r'(Chamber \d\d|No chamber|Already on|Unmounting|Out of capacity)',out); log('chat',ip,f'len={len(m)} route={k.group(1) if k else "other"}')
-            return self.send(200,json.dumps({'status':'ready','out':out}).encode())
+            import re as _re; k=_re.match(r'(Chamber \d\d|No chamber|Already on|Unmounting|Out of capacity|This is a build job)',out); log('chat',ip,f'len={len(m)} route={k.group(1) if k else "other"}')
+            return self.send(200,json.dumps({'status':'ready','out':out,**({'build_prompt':m} if res.get('kind')=='BUILD' and BUILD_ON else {})}).encode())
         self.send(404,b'{}')
     def jsend(self,code,o): return self.send(code,json.dumps(o).encode())
     def passok(self,b,ip):
@@ -256,8 +297,10 @@ if __name__=='__main__':
         if a!=b: raise SystemExit('does not match')
         store_pass(a); print('stored (hash only) in',PASSF()+'; any open sessions are now logged out'); sys.exit()
     os.makedirs(os.path.join(PG,'logs'),exist_ok=True); threading.Thread(target=watcher,daemon=True).start()
+    if PLAIN and BIND not in ('127.0.0.1','::1'): raise SystemExit('PIN0_PLAIN=1 is only allowed with PIN0_BIND=127.0.0.1 (behind the front door)')
     srv=ThreadingHTTPServer((BIND,PORT),H)
-    cert,key=os.path.join(PG,'tls','cert.pem'),os.path.join(PG,'tls','key.pem')
-    ctx=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER); ctx.minimum_version=ssl.TLSVersion.TLSv1_2; ctx.load_cert_chain(cert,key)
-    srv.socket=ctx.wrap_socket(srv.socket,server_side=True,do_handshake_on_connect=False)  # handshake runs in the handler thread, under its timeout
+    if not PLAIN:
+        cert,key=os.path.join(PG,'tls','cert.pem'),os.path.join(PG,'tls','key.pem')
+        ctx=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER); ctx.minimum_version=ssl.TLSVersion.TLSv1_2; ctx.load_cert_chain(cert,key)
+        srv.socket=ctx.wrap_socket(srv.socket,server_side=True,do_handshake_on_connect=False)  # handshake runs in the handler thread, under its timeout
     log('start',BIND,f'port={PORT} allow={",".join(sorted(ALLOW))} idle={IDLE}s minfree={MINFREE}MiB'); srv.serve_forever()

@@ -1,0 +1,87 @@
+#!/usr/bin/env python3
+"""Offline tests for Pin 0 1.3.0: the front door's route validator and the Build handoff through the page.
+Usage: python3 tests/run_frontdoor.py   (needs the Build add-on importable: pip install ./addons/dogans)"""
+import hashlib, http.client, http.cookiejar, importlib.machinery, importlib.util, json, os, pwd, shutil, ssl, subprocess, sys, tempfile, threading, time
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ok = fail = 0
+def t(name, cond):
+    global ok, fail
+    ok += bool(cond); fail += not cond; print(("PASS " if cond else "FAIL ") + name)
+tmp = tempfile.mkdtemp()
+
+# 1) pin0-routes validator
+ld = importlib.machinery.SourceFileLoader("pin0routes", os.path.join(ROOT, "scripts", "frontdoor", "pin0-routes"))
+spec = importlib.util.spec_from_loader("pin0routes", ld); PR = importlib.util.module_from_spec(spec); ld.exec_module(PR)
+t("routes: two apps render", "pong.apps.home.arpa" in PR.render({"pong": 8500, "todo": 8501}) and "127.0.0.1:8501" in PR.render({"pong": 8500, "todo": 8501}))
+for bad, why in [({"Pong": 8500}, "upper case"), ({"a.b": 8500}, "dot"), ({"x" * 41: 8500}, "41 chars"), ({"-x": 8500}, "leading dash"),
+                 ({"a": 8510}, "port 8510"), ({"a": 22}, "port 22"), ({"a": "8500"}, "port as text"), ({"a": True}, "port as bool"),
+                 ({"a": 8500, "b": 8500}, "port twice"), ({("a%d" % i): 8500 + i for i in range(11)}, "11 apps"), (["a"], "not an object"),
+                 ({"a\n}\nevil.home.arpa {": 8500}, "newline injection")]:
+    try: PR.render(bad); t("routes: refuses " + why, False)
+    except ValueError: t("routes: refuses " + why, True)
+me = pwd.getpwuid(os.getuid()).pw_name
+rf = os.path.join(tmp, "routes.json"); open(rf, "w").write('{"pong": 8500}')
+t("routes: reads a file owned by the build user", PR.read_routes({"routes_file": rf, "dogan_user": me}) == {"pong": 8500})
+ln = os.path.join(tmp, "link.json"); os.symlink(rf, ln)
+try: PR.read_routes({"routes_file": ln, "dogan_user": me}); t("routes: refuses a symlink", False)
+except OSError: t("routes: refuses a symlink", True)
+other = next((p.pw_name for p in pwd.getpwall() if p.pw_uid != os.getuid()), None)
+try: PR.read_routes({"routes_file": rf, "dogan_user": other}); t("routes: refuses a file owned by someone else", False)
+except ValueError: t("routes: refuses a file owned by someone else", True)
+caddy = open(os.path.join(ROOT, "scripts", "frontdoor", "Caddyfile.in")).read()
+t("Caddyfile: gate runs before the CA file and the proxy", caddy.index("import pin0_gate") < caddy.index("file_server") < caddy.index("reverse_proxy"))
+t("Caddyfile: no literal addresses (filled in at install)", "@BIND@" in caddy and "@ALLOW@" in caddy)
+
+# 2) handoff through the page: Pin 0 page (plain, loopback) -> Calla (loopback) with the shared key
+key = os.path.join(tmp, "handoff.key"); open(key, "w").write(os.urandom(32).hex())
+dconf = os.path.join(tmp, "dconf"); os.makedirs(dconf)
+json.dump({"sandbox": os.path.join(tmp, "sb"), "port": 18481, "handoff_key": key, "routes_file": os.path.join(tmp, "routes2.json")}, open(os.path.join(dconf, "config.json"), "w"))
+env = dict(os.environ, DOGANS_CONF=dconf)
+calla = subprocess.Popen([sys.executable, "-c", "from pin0_dogans import config, web; web.unsafe_user=lambda: None; web.serve(config.load())"], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+page = None
+try:
+    pd = os.path.join(tmp, "page"); shutil.copytree(os.path.join(ROOT, "web"), os.path.join(pd, "web")); os.symlink(os.path.join(ROOT, "addons"), os.path.join(pd, "addons"))
+    os.symlink(os.path.join(ROOT, "harness"), os.path.join(pd, "harness"))
+    os.symlink(os.path.join(ROOT, "scripts"), os.path.join(pd, "scripts"))
+    penv = dict(os.environ, PIN0_DIR=pd, PIN0_PLAIN="1", PIN0_BIND="127.0.0.1", PIN0_PORT="18480", PIN0_HANDOFF_KEY=key, PIN0_CALLA="127.0.0.1:18481")
+    sp = importlib.util.spec_from_file_location("srv", os.path.join(pd, "web", "server.py")); m = importlib.util.module_from_spec(sp)
+    os.environ.update({k: v for k, v in penv.items()}); sys.argv = ["x"]; sp.loader.exec_module(m); m.store_pass("a long enough passphrase")
+    page = subprocess.Popen([sys.executable, os.path.join(pd, "web", "server.py")], env=penv, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    time.sleep(2.5)
+    jar = {}
+    def req(method, path, body=None, origin=True):
+        h = {"Content-Type": "application/json", "Host": "127.0.0.1:18480"}
+        if origin: h["Origin"] = "https://127.0.0.1:18480"   
+        if jar: h["Cookie"] = "; ".join("%s=%s" % kv for kv in jar.items())
+        c = http.client.HTTPConnection("127.0.0.1", 18480, timeout=30); c.request(method, path, body=json.dumps(body).encode() if body is not None else None, headers=h)
+        r = c.getresponse(); raw = r.read()
+        for v in r.headers.get_all("Set-Cookie") or []:
+            k, _, rest = v.partition("="); jar[k] = rest.split(";")[0]
+        try: return r.status, json.loads(raw or b"{}")
+        except ValueError: return r.status, raw
+    t("build page needs sign-in", req("GET", "/build")[0] == 302)
+    t("build API needs sign-in", req("GET", "/api/build/state")[0] == 401)
+    st, _ = req("POST", "/api/login", {"p": "a long enough passphrase"})
+    st2, me_ = req("GET", "/api/me")
+    t("sign in once; page reports Build is on", st == 200 and st2 == 200 and me_.get("build") is True)
+    st, html = req("GET", "/build"); st3, js = req("GET", "/build/app.js")
+    t("Build panel served from the vendored add-on, API paths rewritten", st == 200 and b"/build/app.js" in html and b"'/api/build/state'" in js and b"'/api/state'" not in js)
+    st, s_ = req("GET", "/api/build/state"); t("signed state call reaches Calla", st == 200 and "projects" in s_)
+    st, tk = req("POST", "/api/build/propose", {"action": "new", "args": {"project": "pong", "template": "static"}})
+    st, r_ = req("POST", "/api/build/confirm", {"id": tk.get("id")}); t("plain action confirms with one sign-in", st == 200 and "result" in r_)
+    if not (st == 200 and "result" in r_): print("   debug:", st, str(tk)[:200], str(r_)[:300])
+    st, tk = req("POST", "/api/build/propose", {"action": "build", "args": {"project": "pong"}})
+    t("build is a strong ticket", tk.get("strong") is True)
+    st, _ = req("POST", "/api/build/confirm", {"id": tk["id"]}); t("strong action without the passphrase is refused", st == 403)
+    st, tk = req("POST", "/api/build/propose", {"action": "build", "args": {"project": "pong"}})
+    st, _ = req("POST", "/api/build/confirm", {"id": tk["id"], "p": "wrong passphrase here"}); t("wrong Pin 0 passphrase is refused before Calla", st == 403)
+    st, r_ = req("POST", "/api/build/confirm", {"id": tk["id"], "p": "a long enough passphrase"}); t("right Pin 0 passphrase re-confirms the strong action", st == 200 and "result" in r_)
+    st, _ = req("POST", "/api/build/login", {"p": "x"}); t("Calla's own login is not reachable through the page", st == 404)
+    st, _ = req("POST", "/api/build/propose", {"action": "new", "args": {}}, origin=False); t("page still checks Origin on Build calls", st == 403)
+    c = http.client.HTTPConnection("127.0.0.1", 18481, timeout=10); c.request("GET", "/api/state"); t("Calla refuses unsigned direct calls", c.getresponse().status == 401)
+    bad = subprocess.run([sys.executable, os.path.join(pd, "web", "server.py")], env=dict(penv, PIN0_BIND="0.0.0.0"), capture_output=True, timeout=20)
+    t("plain HTTP refused on a non-loopback address", bad.returncode != 0 and b"PIN0_PLAIN" in bad.stderr)
+finally:
+    for p in (page, calla):
+        if p: p.terminate()
+print("%d/%d passed" % (ok, ok + fail)); sys.exit(1 if fail else 0)

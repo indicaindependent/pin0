@@ -171,7 +171,7 @@ def selftest(name, floor=0.18, reuse=False):
     if running and not reuse: raise SystemExit("the page has the models loaded; use --reuse to test against them")
     procs = [] if (running and reuse) else _servers.start(); ok = 0; rows = []
     try:
-        h = _servers.load_host(os.path.join(H, "host-v0.15.0.py")); h.CFG["floor"] = floor
+        h = _servers.load_host(os.path.join(H, "host-v0.16.0.py")); h.CFG["floor"] = floor
         for t in tests:
             h.LAST_LC.clear(); r = h.route(t["prompt"], None); k = r["kind"]
             got = r["c"]["slot"] if k == "CHAMBER" else ("TIE " + "/".join(sorted([r["a"]["slot"], r["b"]["slot"]])) if k == "TIE" else k)

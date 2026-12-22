@@ -1,0 +1,23 @@
+# Pin 0 front door. Written by scripts/frontdoor/install.sh. One address, one allowed computer, Caddy's own local CA.
+{
+	default_bind @BIND@
+	auto_https disable_redirects
+}
+
+(pin0_gate) {
+	@outside not remote_ip @ALLOW@
+	respond @outside "Forbidden" 403
+}
+
+pin0.home.arpa {
+	tls internal
+	route {
+		import pin0_gate
+		file_server /frontdoor-root.crt {
+			root /etc/caddy/pub
+		}
+		reverse_proxy 127.0.0.1:8480
+	}
+}
+
+import /etc/caddy/pin0-apps.caddy

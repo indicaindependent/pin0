@@ -3,10 +3,10 @@
 The host is loaded with a stub embedding server, then routing and chamber calls are replaced by stubs,
 so these cases test the turn logic only: which chamber answers, what text is offered, what the session keeps.
 Routing quality is still covered by tests/run_regression.py, and gates by tests/run_units.py (both need the GPU).
-Usage: python3 tests/run_switch.py [--host harness/host-v0.15.0.py]   Exit code 0 only if all pass."""
+Usage: python3 tests/run_switch.py [--host harness/host-v0.16.0.py]   Exit code 0 only if all pass."""
 import os, sys, json, io, argparse, importlib.util, urllib.request
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ap = argparse.ArgumentParser(); ap.add_argument('--host', default=os.path.join(ROOT, 'harness', 'host-v0.15.0.py')); a = ap.parse_args()
+ap = argparse.ArgumentParser(); ap.add_argument('--host', default=os.path.join(ROOT, 'harness', 'host-v0.16.0.py')); a = ap.parse_args()
 
 class _Resp(io.BytesIO): pass
 def _fake_urlopen(req, timeout=None):   # only the import-time chamber embeddings reach here
